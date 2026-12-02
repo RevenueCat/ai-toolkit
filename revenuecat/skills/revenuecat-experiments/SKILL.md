@@ -5,7 +5,7 @@ description: Use when the user asks to create, prepare, or set up a RevenueCat e
 
 # Setting up and managing experiments
 
-A RevenueCat experiment compares two to four offerings: `offering_a` (the control) against `offering_b`–`offering_d` (the treatments). Enrolled customers are served their variant's offering instead of the project's current offering. Setting up an experiment means preparing one offering per variant, then creating the experiment as a draft.
+A RevenueCat experiment compares two to four variants, each serving one offering: the control against the treatments. Enrolled customers are served their variant's offering instead of the project's current offering. Setting up an experiment means preparing one offering per variant, then creating the experiment as a draft, with the control's offering as `offering_a_id` and the treatments' offerings as `offering_b_id`–`offering_d_id`.
 
 Refer to the MCP tool schemas for the exact parameters of each tool; the `create-experiment` schema also lists the available experiment types with their recommended primary and secondary metrics.
 
@@ -31,7 +31,7 @@ Before starting, verify each variant: treatment paywalls are published, packages
 
 ## Placements
 
-An experiment can serve a different offering per placement (the `placements` object in `get-experiment`), plus an "all other cases" offering for every other placement and for plain current-offering calls. A placement matches only when its identifier is exactly the string the app passes to `currentOffering(forPlacement:)` / `getCurrentOfferingForPlacement` (case-sensitive). A placement that never matches is silent: the app gets the variant's "all other cases" offering instead, so an onboarding paywall can still appear and hide the mismatch.
+An experiment can serve a different offering per placement (each variant's `placements` in `get-experiment`), plus an "all other cases" offering for every other placement and for plain current-offering calls. A placement matches only when its identifier is exactly the string the app passes to `currentOffering(forPlacement:)` / `getCurrentOfferingForPlacement` (case-sensitive). A placement that never matches is silent: the app gets the variant's "all other cases" offering instead, so an onboarding paywall can still appear and hide the mismatch.
 
 Whenever you read an experiment or targeting rule, check each placement identifier. A placement ID is an opaque string. One that looks like a code reference — a dotted path, an enum or constant name such as `RevenueCatConfig.PaywallPlacement.onboarding` — is a likely mistake (the variable name where the app's literal belongs), and it can also be the exact string the app passes. Flag it in your first answer as a likely mistake to verify. Do not state that the dashboard ID is the Swift name, and do not tell the user to change it, until you have compared it with the literal the app sends. Ask for that literal (for example `static let onboarding = "onboarding"`), or read it from code the user has already shared. Do not guess what the app sends.
 
