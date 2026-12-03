@@ -15,7 +15,7 @@ Once the SDK is configured, settle **how the paywall is built** (Section 5c) bef
 Walk them in order. Most integrations need both halves, even when the user asks "just install the SDK" — the SDK needs an API key from the dashboard.
 
 > If a project + app already exist and the user only wants to wire the SDK into code, jump to **Section 3** below.
-> If the user wants to bootstrap a brand new RevenueCat project (apps + products + entitlements + offerings), use the `create-revenuecat-project` skill instead, then come back here for the SDK install.
+> If the user wants to bootstrap a brand new RevenueCat project (apps + products + entitlements + offerings), use the `project-setup` skill instead, then come back here for the SDK install.
 
 ## Arguments
 
@@ -35,12 +35,12 @@ Before touching the dashboard, gather the facts:
 
 ## 2. Dashboard side
 
-Use whichever surface the user has available: the RevenueCat MCP server or the `rc` CLI (see the `revenuecat-cli` skill for CLI discovery and conventions). Both cover the same operations for these steps, and each step below notes the MCP tool and the `rc` command.
+Use whichever surface the user has available: the RevenueCat MCP server or the `rc` CLI (see the `cli` skill for CLI discovery and conventions). Both cover the same operations for these steps, and each step below notes the MCP tool and the `rc` command.
 
 ### 2a. Get or create the project
 
 - List accessible projects: `list-projects` (MCP) or `rc projects list`. If multiple, ask the user which one matches this app, or offer to create a new one (`create-project` / `rc projects create`).
-- If there is no project, hand off to the `create-revenuecat-project` skill, then resume here.
+- If there is no project, hand off to the `project-setup` skill, then resume here.
 - Store the `project_id` for the rest of the steps.
 
 ### 2b. Get or create the app
@@ -79,7 +79,7 @@ If several match (e.g. an `ios/` folder inside a Flutter project), pick the **ou
 
 - **Public SDK key, not secret key.** RevenueCat issues a separate public SDK key per store/platform. iOS apps use an `appl_…` key, Android apps use a `goog_…` key (Amazon uses `amzn_…`). Server-side secret keys must never appear in client apps.
 - **Configure once per app launch.** Call `Purchases.configure(…)` exactly once, as early as possible (app entry point). Later calls no-op or warn.
-- **Anonymous users by default.** If you don't pass an `appUserID`, RevenueCat creates a stable anonymous ID. Only pass `appUserID` if you already have an authenticated user at launch; otherwise call `logIn(…)` later (see the `revenuecat-identify-user` skill).
+- **Anonymous users by default.** If you don't pass an `appUserID`, RevenueCat creates a stable anonymous ID. Only pass `appUserID` if you already have an authenticated user at launch; otherwise call `logIn(…)` later (see the `identify-user` skill).
 - **Enable debug logging during integration.** Each platform file shows how. Turn it off for release builds.
 - **Keep keys out of source control.** Recommend `.env` (RN), `xcconfig` (iOS), `local.properties` / `gradle.properties` (Android), or dart-define (Flutter) when the user asks about secret management.
 
@@ -109,7 +109,7 @@ If the user only asked to "install" without running the app, tell them what to l
 
 ### 5a. Products, entitlements, offerings
 
-Check whether products, entitlements, and offerings are already set up in the project. If not, offer to help via the `create-revenuecat-project` skill.
+Check whether products, entitlements, and offerings are already set up in the project. If not, offer to help via the `project-setup` skill.
 
 ### 5b. Store-side setup
 
@@ -129,8 +129,8 @@ Check whether products, entitlements, and offerings are already set up in the pr
 
 The app still needs a paywall, and there are two ways to build one. This is a product decision, not an implementation detail, so settle it before writing any paywall code.
 
-- **RevenueCat Paywall (recommended default).** Hosted by RevenueCat and rendered by RevenueCatUI. You create it yourself: load the `revenuecat-paywall-design` skill and follow its creating workflow (`create-paywall-ai` via MCP or `rc paywalls generate` via CLI, attached to the current offering and informed by the app's codebase), then present it with `revenuecat-paywall`. The user does not have to design anything in the dashboard; they can refine it later in the paywall builder. Design, copy, and packages change without an app release, and paywall variants can be A/B tested with RevenueCat Experiments.
-- **Custom paywall in code.** The app's own UI, with packages and prices from `getOfferings()` and the purchase handled by `revenuecat-purchase-flow`. Full visual control, but every design change ships in an app release and the paywall design cannot be A/B tested. Price and offering tests still work, because packages come from the offering.
+- **RevenueCat Paywall (recommended default).** Hosted by RevenueCat and rendered by RevenueCatUI. You create it yourself: load the `paywall-design` skill and follow its creating workflow (`create-paywall-ai` via MCP or `rc paywalls generate` via CLI, attached to the current offering and informed by the app's codebase), then present it with `paywall`. The user does not have to design anything in the dashboard; they can refine it later in the paywall builder. Design, copy, and packages change without an app release, and paywall variants can be A/B tested with RevenueCat Experiments.
+- **Custom paywall in code.** The app's own UI, with packages and prices from `getOfferings()` and the purchase handled by `purchase-flow`. Full visual control, but every design change ships in an app release and the paywall design cannot be A/B tested. Price and offering tests still work, because packages come from the offering.
 
 Pick the path:
 
@@ -146,10 +146,10 @@ Do not hand-code a paywall screen by default just because it keeps the work in c
 
 Common follow-ups after `integrate-revenuecat`:
 
-- `revenuecat-paywall-design` — create or edit the dashboard paywall.
-- `revenuecat-paywall` — display a dashboard-configured paywall.
-- `revenuecat-purchase-flow` — implement purchase + restore for a custom paywall.
-- `revenuecat-entitlements-gate` — gate features behind active entitlements.
-- `revenuecat-identify-user` — wire `logIn` / `logOut` to the app's auth system.
-- `revenuecat-testing-setup` — set up a sandbox testing channel.
-- `revenuecat-troubleshoot` — diagnose offerings / products / entitlement bugs.
+- `paywall-design` — create or edit the dashboard paywall.
+- `paywall` — display a dashboard-configured paywall.
+- `purchase-flow` — implement purchase + restore for a custom paywall.
+- `entitlements-gate` — gate features behind active entitlements.
+- `identify-user` — wire `logIn` / `logOut` to the app's auth system.
+- `testing-purchases` — set up a sandbox testing channel.
+- `troubleshooting` — diagnose offerings / products / entitlement bugs.
