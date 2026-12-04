@@ -1,6 +1,6 @@
 ---
 name: webhooks
-description: Receive RevenueCat webhooks on a backend and keep the server's record of subscriptions, entitlements, and consumable purchases correct. Use when the user asks to add, write, or fix a RevenueCat webhook endpoint or handler, sync subscription or entitlement status to their own database, grant or revoke premium access server side, credit coins or other consumables from purchases, verify the webhook Authorization header or HMAC signature, register a webhook URL in RevenueCat, or handle events such as INITIAL_PURCHASE, RENEWAL, CANCELLATION, EXPIRATION, BILLING_ISSUE, PRODUCT_CHANGE, or TRANSFER. Covers every store RevenueCat supports and any backend language (Node.js, Python, Go, Ruby, PHP, Java, Kotlin, serverless functions). For checking access inside the app, use entitlements-gate instead.
+description: Receive RevenueCat webhooks on a backend and keep the server's record of subscriptions, entitlements, and consumable purchases correct. Use when the user asks to add, write, or fix a RevenueCat webhook endpoint or handler, sync subscription or entitlement status to their own database, grant or revoke premium access server side, credit coins or other consumables from purchases, verify the webhook Authorization header or HMAC signature, register a webhook URL in RevenueCat, or handle events such as INITIAL_PURCHASE, RENEWAL, CANCELLATION, EXPIRATION, BILLING_ISSUE, PRODUCT_CHANGE, or TRANSFER. Covers every store RevenueCat supports and any backend language (Node.js, Python, Go, Ruby, PHP, Java, Kotlin, serverless functions). Also use for questions about event types, payload fields, delivery and retries, the user's own webhook deliveries, web app billing types, or linking webhook events to REST API v2. For checking access inside the app, use entitlements-gate instead.
 ---
 
 # webhooks: keep your backend in sync with RevenueCat
@@ -16,6 +16,93 @@ The common first attempt grants on `INITIAL_PURCHASE` and revokes on `CANCELLATI
 - One time purchases arrive as `NON_RENEWING_PURCHASE`, not `INITIAL_PURCHASE`. A handler that only watches `INITIAL_PURCHASE` never credits them.
 
 RevenueCat recommends re-reading the customer after a webhook and storing what it reports. Use the payload only for what the customer record does not carry, such as consumable credits. This skill re-reads with REST API v2 `GET /v2/projects/{project_id}/customers/{customer_id}`, not the v1 `GET /subscribers` that the webhook page names: v1 creates a customer it does not know, so a key from another project would make a retry revoke the user, while v2 answers `404`. v2 also returns RevenueCat's own list of active entitlements. Any of a customer's app user IDs (aliases) finds the same customer.
+
+The webhook docs are the source of truth. Answer from them, not from memory — a wrong answer here
+becomes a bug in the customer's backend.
+
+## Read the docs page, not search snippets
+
+Fetch the full page using the docs URL for the topic (Markdown is at the URL with `.md`
+appended), and quote it:
+
+- Delivery, status codes, retries, timeouts, duplicates, Authorization header, HMAC signing:
+  https://www.revenuecat.com/docs/integrations/webhooks
+- What each event type means, every payload field, cancellation and expiration reasons, and
+  which store sends which event:
+  https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields
+- Event sequences (trials, cancellations, billing issues, resubscribes, product changes):
+  https://www.revenuecat.com/docs/integrations/webhooks/event-flows
+- Example payloads, including real prices for each event type:
+  https://www.revenuecat.com/docs/integrations/webhooks/sample-events
+
+Look the fact up again before it goes into code the user will ship, and when the user pushes back —
+even if the page was fetched earlier in the conversation. If the page supports what you said, keep
+the answer and quote it; if the docs do not settle the question, say so and suggest checking a real
+sandbox event rather than inferring a mechanism.
+
+## Questions about the user's own webhooks
+
+When the user asks about their own deliveries (whether webhooks arrived, which events were sent,
+why one failed), check the account before explaining. `list-webhook-integrations` and
+`get-webhook-integration` show whether the project has a webhook integration and how it is set up.
+The webhook integration page in the dashboard has a table of events, where a failed or retrying
+event can be resent with `Retry` — point the user there instead of saying RevenueCat keeps no
+delivery record. For the events RevenueCat recorded for one customer, use `list-customer-events`.
+
+## Web apps: who renews depends on the app type
+
+Before answering how a web app's subscriptions renew, or what happens to them and their webhooks
+when the app is removed, check its `type` with `list-apps`:
+
+- `rc_billing` is RevenueCat Billing (Web Billing). RevenueCat runs the subscriptions and their
+  renewals; Stripe only processes the payments.
+- `stripe` is the Stripe Billing integration. The subscriptions live in the developer's Stripe
+  account and Stripe renews them; RevenueCat only tracks them and sends their webhooks.
+
+Both types can show a Stripe account id, so that field does not tell them apart. If the user calls
+the app something else ("our RevenueCat Billing subscriptions" on a `stripe` app), answer for the
+type `list-apps` returned and point out the difference.
+
+## Resubscribes: the pages disagree
+
+`event-types-and-fields` says `RENEWAL` covers "a lapsed user resubscribed"; `event-flows` says a
+resubscribe after expiry is typically an `INITIAL_PURCHASE`, depends on the platform and
+subscription group on iOS, and may be marked `RENEWAL` by Google. Present both, and do not tell
+the user that `INITIAL_PURCHASE` alone identifies a new customer.
+
+## Linking webhook events to REST API v2
+
+No docs page covers this mapping.
+Read the parameter and field descriptions in the REST API v2 reference
+(`https://www.revenuecat.com/docs/api-v2`) before quoting a path or a field.
+Quote each description
+as the spec writes it. Do not restate it in stronger words, and do not attribute the rules below
+to that description.
+
+- Webhooks do not carry RevenueCat's subscription id (`sub…`). To find the subscription for a
+  webhook's `transaction_id` or `original_transaction_id`, call
+  `GET /v2/projects/{project_id}/subscriptions?store_subscription_identifier=<id>`. Pass either
+  id. Do not tell the user to prefer `original_transaction_id`. That query matches any of the
+  subscription's store ids from a past or current period. State that as this rule, not as the
+  wording of the parameter description.
+- Do not match the webhook `original_transaction_id` against the `store_subscription_identifier`
+  **field** of a subscription object. That field is the latest transaction's id (App Store) or the
+  last renewal's order id (Google Play), so the match breaks after the first renewal.
+- The webhook `product_id` is the store's product identifier; the API's `product_id` is the
+  RevenueCat product id (`prod…`), so they never compare equal.
+- The webhook `app_user_id` goes in the `{customer_id}` path parameter, URL-encoded (anonymous ids
+  contain `$` and `:`).
+
+In this lookup answer, do not say whether `transaction_id` and `original_transaction_id` are equal,
+and do not describe how they change on `INITIAL_PURCHASE`, `RENEWAL`, or any other event. Offering
+to quote the event-types page later does not make that sentence allowed.
+
+**Correct:** "Pass either the webhook's `transaction_id` or `original_transaction_id` as
+`store_subscription_identifier`."
+
+**Wrong:** "Pass `original_transaction_id`. On an `INITIAL_PURCHASE` the two ids are typically the
+same, but on later events `transaction_id` changes while `original_transaction_id` stays fixed. I
+can quote the event-fields docs if you want."
 
 ## 1. Gather the facts before writing code
 

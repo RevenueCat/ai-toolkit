@@ -1,9 +1,9 @@
 ---
 name: testing-purchases
-description: Set up a testing environment for RevenueCat purchases without charging real money. Use when the user says test RevenueCat purchases, sandbox setup, StoreKit configuration file, license tester, how do I test purchases without real money, set up sandbox account, internal testing track, or test paywall on iOS, Android, Kotlin Multiplatform, Flutter, or React Native.
+description: Set up a testing environment for RevenueCat purchases without charging real money. Use when the user says test RevenueCat purchases, sandbox setup, StoreKit configuration file, license tester, how do I test purchases without real money, set up sandbox account, internal testing track, test paywall, repeat a test purchase, or preview a paywall before release, on iOS, Android, Kotlin Multiplatform, Flutter, or React Native. For a test purchase that fails or does not unlock access, use the troubleshooting skill.
 ---
 
-# testing-purchases: set up a testing environment for RevenueCat purchases
+# Testing purchases
 
 Use this skill when the user wants to test purchases against RevenueCat without charging real money. Each store has its own testing channel, and each channel has different fidelity and iteration cost.
 
@@ -72,6 +72,40 @@ A purchase succeeding on the device is not the same as RevenueCat recording it. 
 3. The expected entitlement is now active on that user.
 
 If the device shows success but the dashboard shows nothing, something is wrong in the configuration path, not the store.
+
+## The Test Store does not replace store testing
+
+It tests the app's own logic (paywall, purchase outcomes, entitlement gating), not the store's
+purchase flow, the real store products, restores, refunds or renewals. A release build configured
+with a Test Store API key crashes on purpose, and TestFlight and Google Play testing tracks are
+release builds. Before launch the user needs a store-sandbox purchase with the platform API key.
+
+## Testing a paywall before release
+
+Fetch `https://www.revenuecat.com/docs/tools/paywalls/testing-paywalls.md`. It covers previewing in
+the RevenueCat iOS app (drafts included; prices are placeholders), previewing a published paywall
+in the user's own app from a link, and testing from Xcode or Android Studio. For A/B tests, use the
+`experiments` skill instead.
+
+A draft shows in the RevenueCat app preview and in `render-paywall-screenshot`; the SDK serves
+only published paywalls. To show an unreleased design in the user's app, put it on a separate test
+offering that already has the packages and products the paywall sells. Prefer `duplicate-offering`:
+it copies those packages (the same existing products) and the paywall as a new unpublished draft.
+When the paywall has no offering, duplicate an offering whose package identifiers match the
+paywall's, with `include_paywall: false`, then `attach-offering-to-paywall`. With no offering to
+copy, `create-offering`, then `create-packages` using the package identifiers the paywall already
+references and `attach-products-to-package`, before attaching. Then publish that paywall with
+`publish-paywall` (safe: the test offering is not current, so no customer sees it) and route
+testers to it: `assign-customer-offering` for one tester's customer, or a targeting rule for the
+internal build's app version
+(`targeting-rules` skill)
+for the whole team.
+
+## Checking a test purchase
+
+Read it yourself with `get-customer` and `list-customer-events`. Test purchases are sandbox data,
+shown in the dashboard only with **View Sandbox Data** on. A test purchase that records but grants
+nothing points to the project's Sandbox Testing Access setting.
 
 ## 3. Implementation
 

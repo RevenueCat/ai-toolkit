@@ -1,6 +1,6 @@
 ---
 name: troubleshooting
-description: Diagnose and resolve RevenueCat integration issues — inspects dashboard configuration through the RevenueCat MCP, walks the SDK debug logs, and covers code-side gotchas. Use when the user says offerings are empty, products not loading, entitlement not active after purchase, paywall won't load, transactions not appearing, customer info shows no entitlements, sandbox purchase not working, an SDK-gated RevenueCat feature not working, or RevenueCat is broken on iOS, Android, Kotlin Multiplatform, Flutter, or React Native. Also use when asked to check or validate the store / product setup.
+description: Diagnose and resolve RevenueCat integration issues — inspects dashboard configuration through the RevenueCat MCP, walks the SDK debug logs, and covers code-side gotchas. Use when the user says offerings are empty, products not loading, entitlement not active after purchase, paywall won't load, transactions not appearing, customer info shows no entitlements, sandbox purchase not working, an SDK-gated RevenueCat feature not working, or RevenueCat is broken on iOS, Android, Kotlin Multiplatform, Flutter, or React Native. Also use when asked to check or validate the store / product setup, or when a request to the RevenueCat REST API returns an error, an HTML error page, or an unexpected empty result.
 ---
 
 # troubleshooting: diagnose RevenueCat integration problems
@@ -54,33 +54,51 @@ Use this when steps 3, 4, or 5 above point at dashboard configuration, when the 
 
 ### Phase B: systematic diagnosis
 
-Work through this checklist via MCP tools or their `rc` CLI equivalents (see the `cli` skill). Each `list-*` tool maps to `rc <noun> list` (e.g. `list-offerings` → `rc offerings list`, `list-apps` → `rc apps list`), `list-app-public-api-keys` → `rc apps keys <app-id>`, and `get-product-store-state` → `rc products show <product-id> --store-state`.
+Work through this checklist via RevenueCat MCP tools or their `rc` CLI equivalents (see the `cli` skill). Each `list-*` tool maps to `rc <noun> list` (e.g. `list-offerings` → `rc offerings list`, `list-apps` → `rc apps list`), `list-app-public-api-keys` → `rc apps keys <app-id>`, and `get-product-store-state` → `rc products show <product-id> --store-state`.
 
-#### Check 1: Project overview
+### Check 1: Project overview
 
 ```
-list-projects → ask user to select project if multiple
 list-apps (with selected project_id)
 ```
 
 - Verify project exists and apps are present.
 
-#### Check 2: Products
+### Check 2: Offerings
 
 ```
-list-products
+list-offerings (with `limit: 100`) / get-offering to get information about the offering(s)
+list-packages (for the offering with `is_current: true`)
+```
+
+Note: pass `limit: 100` to `list-offerings`. The default page of 20 often excludes the current
+offering, and a partial page looks identical to a project that has no current offering.
+
+- [ ] At least one offering exists with `is_current: true` (if the request is about the current
+      offering)
+- [ ] Packages contain products for the relevant platform.
+- [ ] Package identifiers use standard conventions (`$rc_monthly`, etc.).
+
+### Check 3: Products
+
+```
+list-products / get-product to get information about the product
 get-product-store-state
 ```
 
 - [ ] Products exist for each store item.
 - [ ] Store identifiers match App Store Connect / Play Console exactly.
 - [ ] Product types are correct (subscription vs one-time).
-- [ ] Play Store: subscriptions use `product_id:base_plan_id` format; one-time products use `product_id` only.
-- [ ] Store State: `store_status.status` = `ok`.
+- [ ] Play Store: subscriptions use `product_id:base_plan_id` format; non-subscriptions (one-time
+      products) use `product_id` only.
+- [ ] Products are live on the respective store: Store State: `store_status.status` = `ok`.
 
-A `null` duration from `list-products` does not mean the product is misconfigured (it can simply not have been purchased yet). Judge store setup from `get-product-store-state`.
+Note: a `null` product `duration` from `get-product` / `list-products` is expected until the first
+purchase and fills in on its own. It is not a sync issue: devices fetch product details from the
+store, so paywalls show the correct price and period. Don't open a support ticket for it, and don't
+tell the user to set the duration in the dashboard; it can't be edited there. Rely on `get-product-store-state` for the product's actual setup in the store.
 
-#### Check 3: Entitlements
+### Check 4: Entitlements (if issue is about granting access)
 
 ```
 list-entitlements
@@ -91,18 +109,7 @@ get-products-from-entitlement (for each entitlement)
 - [ ] Products are attached to entitlements.
 - [ ] No orphaned products (products not granting any entitlement).
 
-#### Check 4: Offerings
-
-```
-list-offerings (limit: 100)
-list-packages (for the offering with is_current: true)
-```
-
-- [ ] At least one offering exists with `is_current: true`.
-- [ ] Packages contain products.
-- [ ] Package identifiers use standard conventions (`$rc_monthly`, etc.).
-
-#### Check 5: Webhooks (if server-side issues suspected)
+### Check 5: Webhooks (if server-side issues suspected)
 
 ```
 list-webhook-integrations
@@ -111,13 +118,45 @@ list-webhook-integrations
 - [ ] Webhook URL is correct and accessible.
 - [ ] Environment matches (production vs sandbox).
 
-#### Check 6: SDK compatibility (if an SDK-gated feature misbehaves)
+### Check 6: SDK compatibility (if SDK-gated behavior is suspected)
 
-Paywall components, experiment enrollment, exposure tracking, Customer Center behavior, In-App Currencies, and offering features depend on minimum SDK versions. Load the `sdk-compatibility` skill before making any SDK-version claim.
+Load the `sdk-compatibility` skill before making SDK-version claims. Use this for RevenueCat
+features that depend on minimum SDK versions, such as paywall components, experiment enrollment,
+exposure tracking, Customer Center behavior, In-App Currencies, and offering features.
 
-- [ ] The feature's gate was checked with `list-sdk-feature-gates`.
-- [ ] Any claim about the project's SDK adoption was checked with `list-sdk-versions`.
-- [ ] The report separates required SDK versions from versions observed in the project.
+- [ ] The relevant SDK feature gate has been checked with `list-sdk-feature-gates`.
+- [ ] Any project-specific SDK adoption claim has been checked with `list-sdk-versions`.
+- [ ] The final answer separates required SDK versions from observed project SDK versions.
+
+### Check 7: REST API request errors (if the user's own API call fails)
+
+Diagnose from the evidence the user pasted, not from a plausible mechanism. If the evidence does
+not identify the cause, say so and ask for what's missing: the exact URL, method, status code,
+headers (with the key redacted), request body, and response body.
+
+- [ ] **Which project?** The `project_id` in the user's URL may not be the project you are
+      inspecting. Check it with `list-projects` before reasoning about that project's data, and run
+      any RevenueCat tool lookups against the project in the URL.
+- [ ] **v1 or v2?** Check the path. `/v1/` and `/v2/` are separate APIs with different keys and
+      error formats, and v1 keys do not work with v2. The error types below are v2's; do not apply
+      them to a v1 response.
+- [ ] **JSON error or HTML page?** v2 errors are JSON with a `type`, a `message` and `retryable`,
+      usually with a `doc_url`. A v1 error is also JSON, in v1's own format. An HTML page ("The
+      request could not be satisfied", "Generated by cloudfront") means the request was rejected
+      before reaching the API. One documented CloudFront cause: a `GET` request that includes a
+      body returns 403 — ask whether the client (e.g. Postman) is sending a body on the `GET`.
+- [ ] **`authentication_error`**: the API key is invalid or the `Authorization` header is not
+      `Bearer <key>`. Opening an API URL in a browser (for example the `url` field of a response)
+      sends no header and returns this error; that does not mean the user's client request failed.
+- [ ] **`authorization_error`**: the API key does not belong to the project in the URL.
+- [ ] **`resource_missing` (404)**: no resource with that ID exists in that project — check the ID
+      and the project. App User IDs in the path must be URL-encoded (anonymous IDs contain `$` and
+      `:`).
+- [ ] **Empty `items` list with a 200**: the request worked; that customer has no matching
+      resources in that project.
+
+When a fix you suggested does not change the result, say plainly that the diagnosis was wrong
+before offering the next one.
 
 ### Phase C: report and offer fixes
 
@@ -176,7 +215,54 @@ Do not declare the issue fixed until:
 
 If the user cannot reproduce locally, have them send the full debug log from app launch to the moment of failure. The SDK's own output is usually enough.
 
----
+## Testing purchases
+
+For how to test purchases rather than why a purchase fails (Test Store or store sandbox, whether
+the Test Store is enough before launch, repeating a test purchase or resetting a tester), load the
+`testing-purchases` skill.
+
+## Platform configuration checklists
+
+These are things the user checks in the store consoles, the dashboard and the app project. Go
+through them when the checks above do not find the cause.
+
+### iOS
+
+- [ ] Paid Applications Agreement signed in App Store Connect > Business, banking details complete,
+      and the agreement not expired. Changes take up to 24 hours to propagate, including after an
+      expired developer membership is renewed.
+- [ ] Apple Developer Program membership active, with a valid payment method and auto-renew on, set
+      to renew before the membership expires.
+- [ ] In-App Purchase Key (StoreKit 2 / SDK 5.x+) and App-Specific Shared Secret both added to
+      RevenueCat. Missing either can stop products and offerings from loading.
+- [ ] Products have complete metadata (at minimum reference name, product ID, localized name,
+      price, and for subscriptions the group localization), or are approved.
+- [ ] Bundle ID matches exactly (case-sensitive) in Xcode, App Store Connect and RevenueCat, in
+      every environment that uses its own Bundle ID.
+- [ ] The SDK is configured with the iOS app's own API key. Each platform has its own key; a
+      Google key on iOS fetches the wrong configuration and products fail to load.
+- [ ] Testing on a physical device signed in with a sandbox Apple Account, not a production one.
+      The simulator works with StoreKit Configuration files but has had sandbox issues (see known
+      platform issues).
+- [ ] No StoreKit Configuration file set in the Xcode scheme when testing against the App Store
+      sandbox.
+- [ ] New products: wait up to 24 hours after creating them or releasing the app.
+
+### Android
+
+- [ ] All agreements signed and banking details complete in Google Play Console.
+- [ ] App uploaded to a testing track (internal or closed), and the license tester opted in through
+      the track link. License testers can then also test sideloaded builds.
+- [ ] The account signed in on the test device is added as a license tester in Play Console >
+      Settings > License testing.
+- [ ] Testing on a physical device, or an emulator with Google Play, signed in with that account.
+- [ ] Service account credentials (JSON) uploaded to RevenueCat with Finance permissions.
+- [ ] Package name matches exactly (case-sensitive) in RevenueCat, Google Play Console or Amazon
+      Appstore, and the Android project, in every environment that uses its own package name.
+- [ ] The SDK is configured with the Android app's own API key, not another platform's.
+- [ ] Subscriptions use the `product_id:base_plan_id` format; one-time products use `product_id`
+      only.
+- [ ] New products: wait up to 24 hours after creating them or releasing the app.
 
 ## Reference: SDK error codes
 
@@ -234,26 +320,6 @@ Log emoji indicators: 🍎 Apple/StoreKit · 🤖 Google Play · 📦 Amazon · 
 
 - Only SDK versions on Play Billing Library 7.1 can hit this: purchases-android 8.10.8 to 8.25.0 (a raw `NoClassDefFoundError` before 8.16.0, `NoCoreLibraryDesugaringException` from 8.16.0), and the `purchases-bc7` artifacts (9.14.1 to 10.12.0) that 10.13.0 removed. Versions on Billing Library 8 or later are not affected, and 11.1.0 deprecates the exception and never throws it.
 - Fix: upgrade the SDK, or enable core library desugaring in `build.gradle`.
-
-## Reference: platform configuration checklists
-
-### iOS
-
-- [ ] Paid Applications agreement signed in App Store Connect, banking details complete, and the agreement not expired (check its status; changes take up to 24h to propagate).
-- [ ] Apple Developer Program membership active, with a valid payment method and auto-renew on.
-- [ ] In-App Purchase Key uploaded to RevenueCat (StoreKit 2 / SDK 5.x+).
-- [ ] App-Specific Shared Secret added to RevenueCat as well; missing either credential can stop products and offerings from loading.
-- [ ] Products have complete metadata (at minimum reference name, product ID, localized name, price, and for subscriptions the group localization), or are approved.
-- [ ] Bundle ID matches exactly in Xcode, App Store Connect, and RevenueCat.
-- [ ] New products: wait 24h for propagation.
-
-### Android
-
-- [ ] App uploaded to a testing track (internal or closed), and the license tester opted in through the track link. License testers can then also test sideloaded builds.
-- [ ] Test account added as licensed tester in Play Console.
-- [ ] Service account credentials (JSON) uploaded to RevenueCat with Finance permissions.
-- [ ] Subscriptions use `product_id:base_plan_id` format; one-time products use `product_id` only.
-- [ ] New products: wait 24h for propagation.
 
 ## Reference: App Store rejection troubleshooting
 

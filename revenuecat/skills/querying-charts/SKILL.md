@@ -623,7 +623,8 @@ from a verified previous successful `get-chart-data` call.
 https://app.revenuecat.com/projects/{project_id}/charts/{chart_name}?range={range_value}
 ```
 
-- `{project_id}` — The short hex ID (e.g., `1ab2c3d4`), not the full `proj1ab2c3d4`
+- `{project_id}` — The project ID, with or without the `proj` prefix (`proj1ab2c3d4` and
+  `1ab2c3d4` both work)
 - `{chart_name}` — The same chart name used with `get-chart-data` (`revenue`, `churn`, `mrr`,
   `conversion_to_paying`, etc.)
 - Project ID goes in the **path**, not as a query parameter
@@ -736,4 +737,3 @@ https://app.revenuecat.com/projects/1ab2c3d4/charts/churn?range=Custom%3A2025-08
 The project ID can be found via the `list-projects` tool, which lists all projects with their ID.
 
 - The tool returns IDs starting with `proj`, for example `proj1ab2c3d4`
-- **For dashboard URLs, strip the `proj` prefix** — use just `1ab2c3d4` in the path
