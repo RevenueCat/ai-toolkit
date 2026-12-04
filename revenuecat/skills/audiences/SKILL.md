@@ -146,6 +146,12 @@ measure. Load `querying-charts`. For "will any more convert today", `total_custo
 `within` preview is how many trials are still due to end, not how many will convert. A trial with
 `latestAutoRenewIntent` false is set to cancel.
 
+## Audiences for Targeting Rules
+
+When the audience is for a targeting rule, put the [filter rule](#the-filter-rule) in the rule's
+`audience_rules`, as the `targeting-rules` skill describes. Do not call `create-audience` for it
+(unless explicitly asked to do so).
+
 ## Linking to a Saved Audience
 
 If you have an audience ID but no link, first call `get-audience`.
@@ -183,7 +189,7 @@ guessing an id.
 
 Use this only when no tool result gave you a "Dashboard URL for this result" line.
 
-1. Get the project ID from `list-projects`. For dashboard URLs, **strip the `proj` prefix**.
+1. Get the project ID from `list-projects`.
 2. Assemble the [rule JSON](#the-filter-rule) as above.
 3. Serialize and URL-encode the rule with a short script — do not encode by hand:
 
