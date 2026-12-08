@@ -459,6 +459,23 @@ to a subscription.
 - The only real way to understand Reactivation is looking at the MRR Movement chart and the
   Resubscription MRR
 
+## Rewarded ads
+
+- `ad_reward_grants`: rewards granted after verified rewarded ad views. Each reward item (a virtual
+  currency or an entitlement) counts as one grant, so grants can exceed completed views.
+- `ad_reward_acceptance_rate`: the share of reward prompts users accepted (Prompts Accepted ÷
+  Prompts Shown), across rewarded and rewarded interstitial ads.
+- `ad_reward_completion_rate`: the share of rewarded ad impressions watched to completion
+  (Completed Views ÷ Rewarded Impressions).
+
+Grants and completed views count only rewards verified by RevenueCat. If a project has rewarded
+impressions but no completed views, it doesn't use RevenueCat reward verification. Say that instead
+of reporting 0%.
+
+These charts have no dashboard chart page yet, so never build a chart link for them. Link the
+Rewards page instead:
+`https://app.revenuecat.com/projects/{project_id}/ads/rewards`.
+
 ## Forward projections and extrapolation
 
 Load the `forecasting` skill before extrapolating MRR/ARR, projecting revenue to the end of a
@@ -602,7 +619,8 @@ Generate shareable links to RevenueCat dashboard charts.
 ## Constructing a Link
 
 A chart link must follow a specific [Dashboard URL Format](#dashboard-url-format) and must be built
-from a verified previous successful `get-chart-data` call.
+from a verified previous successful `get-chart-data` call. Rewarded ad charts have no chart page;
+see [Rewarded ads](#rewarded-ads).
 
 0. If there isn't a previous successful `get-chart-data` call for this chart, follow the
    [Querying RevenueCat charts](#querying-revenuecat-charts) workflow above first.
@@ -612,8 +630,10 @@ from a verified previous successful `get-chart-data` call.
 3. Add [`resolution` param](#resolution-param) with resolution. Don't trust defaults.
 4. Add any filters as [`filter` params](#filter-params).
 5. Add segment as [`segment` param](#segment-param), if segmenting.
-6. Add [chart-specific selectors](#chart-specific-selectors) as needed.
-7. URL-encode all values (spaces → `+`, colons → `%3A`, etc.)
+6. Add [`segments_limit` param](#segments_limit-param) if the `get-chart-data` call set
+   `limit_num_segments`.
+7. Add [chart-specific selectors](#chart-specific-selectors) as needed.
+8. URL-encode all values (spaces → `+`, colons → `%3A`, etc.)
 
 ## Dashboard URL Format
 
@@ -676,6 +696,20 @@ Dimension to break down the data by. Use the exact dimension ID you were using t
 
 Segments vary per chart — only link a segment you successfully used in a `get-chart-data` call for
 that chart.
+
+### `segments_limit` param
+
+How many segments the chart shows before folding the rest into `Other`. The dashboard shows 10 by
+default. Allowed values: `10`, `20`, `50`, `100`.
+
+When the `get-chart-data` call set `limit_num_segments`, add `segments_limit` with that value,
+rounded up to the next allowed value (for `limit_num_segments` 30, use `segments_limit=50`). Without
+it, the chart shows only the top 10.
+
+**Never put `limit_num_segments` in a link** — it is the `get-chart-data` name, and the dashboard
+ignores it.
+
+Example: `segment=country&segments_limit=50`
 
 ### `filter` params
 
