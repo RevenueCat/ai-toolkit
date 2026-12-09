@@ -77,6 +77,12 @@ async task: poll `get-paywall-ai-task` with the returned task ID about every 10�
 succeeds or fails. Do not call `edit-paywall-ai` again for the same request unless the task fails.
 Image-generation edits can take several minutes.
 
+If `edit-flow-ai` is available, use it with the flow's ID (starting with `wf`, from `list-flows`)
+for a flow of any type, including paywall-type flows and multi-step paywalls. It edits both the
+screens and the flow between them: where each button leads, the order of the screens, and adding or
+removing screens. A paywall ID behind a flow screen cannot be edited as a paywall: edit it through
+its flow. Poll `get-flow-ai-task` the same way.
+
 If the user wants to edit manually, link to the paywall builder:
 
 ```
@@ -102,7 +108,13 @@ Duplication does not cover every paywall — multipage paywalls are not supporte
 
 ## Creating
 
-When the user asks you to create a new paywall, use the `create-paywall-ai` tool to create a draft only. Prefer creating the paywall for an existing offering when the user names one or when you can confidently identify a suitable offering from RevenueCat context. If the user does not name an offering, consider using RevenueCat tools such as `list-offerings`, `get-offering`, `get-offering-prices`, `list-products`, `list-apps`, `get-app`, `get-project-ui-config`, `list-paywalls`, or feature adoption context to understand the app, products, pricing, brand conventions, and existing paywalls before creating. Recommend the best offering when there is a clear fit; if the user declines or no clear offering is known, create an unattached draft.
+If `create-flow-ai` is available, create a new paywall with it and `type: paywall`: it builds a
+paywall of one screen or several (a multi-step paywall). Use `create-paywall-ai` instead when the
+paywall has to be attached to a specific offering.
+
+Use the `create-paywall-ai` tool, which creates a draft only, when the paywall has to be attached to an offering or no flow tool is available. Attach it to the offering the user names, or to one you can confidently identify from RevenueCat context. When no offering is clear, create the paywall without one: with the flow tool above when it is available, otherwise as an unattached `create-paywall-ai` draft.
+
+Before creating either way, consider using RevenueCat tools such as `list-offerings`, `get-offering`, `get-offering-prices`, `list-products`, `list-apps`, `get-app`, `get-project-ui-config`, `list-paywalls`, or feature adoption context to understand the app, products, pricing, brand conventions, and existing paywalls.
 
 `create-paywall-ai` starts an async task: poll `get-paywall-ai-task` about every 30 seconds until it
 succeeds or fails. Image-heavy creation can take 5–10 minutes; do not call `create-paywall-ai`

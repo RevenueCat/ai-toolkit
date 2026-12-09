@@ -100,6 +100,14 @@ The two types order rules differently, so never compare their positions:
   checkpoint, starting at 0. Leave it out on create to place the rule after the checkpoint's
   existing rules. A position that is already taken returns an error.
 
+To change the order of the rules at a checkpoint, call `reorder-checkpoint-rules` with the
+checkpoint's `checkpoint_id` and `rule_ids`, the complete list of that checkpoint's rules in the
+order to evaluate them. `list-targeting-rules` is sorted by state, not by position, so build the
+current order yourself: request `limit: 100`, follow `starting_after` until you have every rule for
+`checkpoint_id`, and sort them by the `position` in each rule's `checkpoints` entry for that
+checkpoint. Move the rule, then send the full list. A list that leaves out a rule or adds one the
+checkpoint doesn't have returns 409, so reload and try again.
+
 # Creating and updating
 
 - Audience: send `audience_rules` or `audience_id`, never both (see
