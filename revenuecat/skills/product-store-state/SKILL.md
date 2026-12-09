@@ -306,9 +306,10 @@ currency. Each store has its own mechanism for filling in the regions you did no
   it. A price left out keeps its current value, and the plan is rejected when there is none. Use
   `regional_configs[<region>].price` for regions the user wants to override explicitly.
 - **RC Billing and Test Store**: there is no equalization, so the user must provide all currencies
-  to be populated in `common.pricing.currency_prices[<ISO>]`. A currency that already has a price
-  can't be changed, only new currencies added. Say so before drafting any plan, and offer a new
-  product to swap into the offering instead.
+  to be populated in `common.pricing.currency_prices[<ISO>]`. On Test Store, sending a currency
+  that already has a price changes that price in place. On RC Billing, a currency that already has
+  a price can't be changed, only new currencies added. Say so before drafting any RC Billing plan,
+  and offer a new product to swap into the offering instead.
 - Every price is an `amount_micros` value, where 1 unit = 1,000,000 micros.
 
 When the user asks you to convert prices from one currency into another, do that conversion; do
