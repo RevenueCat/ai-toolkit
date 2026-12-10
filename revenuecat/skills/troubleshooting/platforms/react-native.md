@@ -20,7 +20,7 @@ Debug lines go through `console.debug`, so a console that hides debug output hid
 
 ## Expo Go vs dev client
 
-Expo Go has no native module for `react-native-purchases`, so the SDK switches to a JavaScript Preview API Mode there. Symptom: with an `appl_` or `goog_` key, `Purchases.configure` throws "Invalid API key. The native store is not available when running inside Expo Go…", and every later call such as `Purchases.getOfferings` rejects because the SDK is not configured. A Test Store key works in Expo Go, but purchases are simulated and customer info listeners never fire.
+Expo Go has no native module for `react-native-purchases`, so the SDK switches to a JavaScript Browser Mode there (it logs `Using RevenueCat in Browser Mode`). Symptom: with an `appl_` or `goog_` key, `Purchases.configure` throws "Invalid API key. The native store is not available when running inside Expo Go…", and every later call such as `Purchases.getOfferings` rejects because the SDK is not configured. A Test Store key works in Expo Go, but purchases are simulated and customer info listeners never fire.
 
 A "[RevenueCat] Native module (RNPurchases) not found" error is a different problem: the app is not Expo Go, but the installed build does not include the native module. Rebuild it after installing the package.
 

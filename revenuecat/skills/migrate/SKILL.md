@@ -98,3 +98,14 @@ Do not declare migration done until:
 2. A sandbox purchase succeeds and the transaction shows up on the RevenueCat dashboard Sandbox view with the expected appUserID.
 3. An existing subscriber from before the migration opens the app, and their entitlement state is correct. For Path A this proves the observer mode ingest worked. For Path B this proves the version bump did not drop state.
 4. You have removed the debug log level override before shipping.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Migrate existing in-app purchases](https://www.revenuecat.com/docs/migrating-to-revenuecat/migration-paths)
+- [Use RevenueCat with your existing purchase code](https://www.revenuecat.com/docs/migrating-to-revenuecat/sdk-or-not/finishing-transactions): observer mode
+- [Import existing purchase data](https://www.revenuecat.com/docs/migrating-to-revenuecat/migrating-existing-subscriptions)
+- [SDK major-version migration guides](https://www.revenuecat.com/docs/sdk-guides/llms.txt): index of every guide

@@ -488,8 +488,10 @@ skill alone.
 When a metric change needs explaining — revenue dropped, trials fell, conversion spiked — whether
 the user asked why or you're volunteering it, follow this order before answering:
 
-1. **Quantify the shift.** Pull the chart data, confirm the magnitude and timing. Segment by
-   transaction type or duration if it helps isolate which slice moved.
+1. **Quantify the shift.** Pull the chart data, confirm the magnitude and timing. To pinpoint the
+   shift, segment the data by the dimensions that most often shift the mix: `product_duration`,
+   store and country first. For revenue, transaction type separates new from renewing. Only then
+   look into reasons such as new app versions or experiments.
 2. **Check configuration.** Offerings, packages, products, paywalls and experiments are not visible
    in metrics, so never infer them from a chart. If your answer names any of them, look it up in this
    run: hedging ("likely", "usually means"), advising ("worth confirming") or offering ("want me to
@@ -510,6 +512,11 @@ the user asked why or you're volunteering it, follow this order before answering
      selling — it returns live store status and per-region availability. Report what it means in plain
      language ("live on the Play Store in the US"), never raw field names or status codes.
    - If experiments and offerings don't explain it, call `list-paywalls` for paywall changes.
+   - Many apps choose which plans to show in their own code or in another paywall tool, outside
+     RevenueCat. An unchanged offering or an empty audit log means only that nothing changed in
+     RevenueCat. Do not write "no other changes": say what you checked, and that a change made in
+     the app or another paywall tool would not show there. Experiment notes, offering metadata and
+     chart annotations often name that tool or describe the change, so read them.
 3. **Check annotations.** Look at the `annotations` field in the chart response for user-created
    notes that explain the movement.
 4. **Only then form a hypothesis.** Present it as a hypothesis, not a finding. Use language like
@@ -771,3 +778,13 @@ https://app.revenuecat.com/projects/1ab2c3d4/charts/churn?range=Custom%3A2025-08
 The project ID can be found via the `list-projects` tool, which lists all projects with their ID.
 
 - The tool returns IDs starting with `proj`, for example `proj1ab2c3d4`
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Charts](https://www.revenuecat.com/docs/dashboard-and-metrics/charts): every chart and metric definition
+- [Overview metrics](https://www.revenuecat.com/docs/dashboard-and-metrics/overview)
+- [Incomplete chart periods](https://www.revenuecat.com/docs/dashboard-and-metrics/charts/charts-feature-incomplete-periods)

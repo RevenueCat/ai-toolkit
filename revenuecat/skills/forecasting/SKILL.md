@@ -102,6 +102,7 @@ ask for the renewal schedule rather than using `annual_base / 12`.
 | **P1Y**               | Total MRR by `expiration_month` (first + repeat of the live book). Empty far months stay empty — do not invent fill-in. | Prior-year P1Y new + resub in M (misses repeat anniversaries — state that) | Retention Y1 / Cohort (`subscription_type = new` when using Retention)        |
 | **P1M**               | Near-term expiration buckets, then roll ≈ standing monthly base each later month                                        | Standing monthly base                                                      | Retention / Cohort (or movement `churned / due` where due ≈ base)             |
 | **P3M / other fixed** | Near-term buckets, then roll ≈ base / term-months                                                                       | base / term-months                                                         | Retention / Cohort (or movement `churned / due`, never `churned / full base`) |
+| **P1W**               | Standing weekly base, once per month                                                                                    | Standing weekly base                                                       | 4-week survival from weekly Retention (`S_{k+4} / S_k`), not one week's rate  |
 
 Wrong — annual due as a flat fraction of the stock:
 
@@ -140,10 +141,14 @@ Do not use these steps for rest-of-period revenue run-rates — use that section
 2. Pull **Subscription Status** with `get-chart-data` as in the example above (selectors
    `{"measure": "mrr"}`, `segment=expiration_month`, high `limit_num_segments`), filtered by
    `product_duration` for each duration you model. Read **Total MRR** per expiration month into
-   the script as `due` only. Roll P1M/P3M due past the
+   the script as `due` only. Roll P1M/P3M/P1W due past the
    snapshot per the table; leave empty annual months empty.
 3. Pull rates from **Subscription Retention or Cohort Explorer** — not Set-to-Renew % from status.
    Every rate literal in code must appear in a prior tool output.
+   - `start_date` is four years before today for every duration, as in the LTV section below.
+   - Before using the curve, print how far it goes and how many subscriptions reached the last
+     renewal you use. If it stops short of the horizon, say how many periods are observed, and
+     call anything past that an extension and an assumption in the answer.
 4. Pull MRR Movement for **new / resub / expansion run-rates only** (inflows). Do not feed
    churned MRR, net movement, or a blended churn rate into the projection. Churn in the script
    must be `due[m] × (1 − rate)` — never `project(net_fn)` / a fit on net MRR
@@ -188,26 +193,9 @@ For low / base / high cases or "N months out":
 
 Use this section when the user wants predicted 12- or 24-month LTV per variant, or asks whether a
 variant that wins on early revenue will still win once renewals play out. RevenueCat does not
-return a dollar LTV prediction per variant. `get-experiment-results` gives at most a predicted-LTV
-winner flag, and Prediction Explorer cannot be filtered to an experiment. So build the estimate
-from two things: each variant's own cohort, and this project's renewal history for comparable
-products. Call it your estimate.
-
-### RevenueCat's predicted-LTV label
-
-`get-experiment-results` may return `predicted_ltv` with `predicted_winner_variant` and
-`confidence`, or `predicted_ltv: null`. When it is present:
-
-- Report it next to your estimate as RevenueCat's own label: which variant it expects to have the
-  highest predicted LTV, and its confidence.
-- It names a winner only. Never turn it into a dollar figure or an uplift.
-- Do not recommend a rollout from this label or from realized LTV alone. Run the estimate first.
-- If your estimate points the other way, show both results and do not tune your inputs to match
-  the label. Explain the difference: the label comes from a separate model, while your estimate
-  uses this project's renewal curves. Name the borrowed renewal rate of the plan with the least
-  history. Do not name the set-to-renew count.
-- If it is null, say RevenueCat has no predicted-LTV label for this experiment yet, and give your
-  estimate alone.
+return an LTV prediction per variant, and Prediction Explorer cannot be filtered to an experiment.
+So build the estimate from two things: each variant's own cohort, and this project's renewal
+history for comparable products. Call it your estimate.
 
 ### Call budget
 
@@ -472,7 +460,7 @@ Correct:
   such case separate from the experiment's conversion credible interval and from the pending-trial
   scenarios.
 - Give the recommendation only after the projection. If the projection disagrees with realized LTV,
-  say so and say why. For a disagreement with the `predicted_ltv` label, follow the section above.
+  say so and say why.
 - If the user asks again, reuse the same inputs. If a number changes between turns, say what
   changed. If the user cites a number you did not give in this conversation, say you do not see
   it; do not reconstruct a reason for it.
@@ -482,3 +470,13 @@ Correct:
 Prediction Explorer models cohort LTV, not churn. Use it for payback or LTV cross-checks when the
 question asks for them; it does not replace the churn line above. It cannot be filtered to
 experiment variants, so it does not replace the variant estimate above either.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Prediction Explorer](https://www.revenuecat.com/docs/dashboard-and-metrics/charts/prediction-explorer): predicted lifetime value
+- [MRR chart](https://www.revenuecat.com/docs/dashboard-and-metrics/charts/monthly-recurring-revenue-mrr-chart): how MRR is calculated
+- [Charts](https://www.revenuecat.com/docs/dashboard-and-metrics/charts): every chart and metric definition

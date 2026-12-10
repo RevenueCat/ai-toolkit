@@ -90,3 +90,11 @@ When processing outputs, it can help to:
 - Use `jq` for quick filtering, such as finding matching gate keys or slicing SDK distribution
   rows.
 - Use a code execution tool for comparisons, grouping, or subscriber/share calculations.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [SDK reference by platform](https://www.revenuecat.com/docs/platform-resources/sdk-reference): API reference and release notes

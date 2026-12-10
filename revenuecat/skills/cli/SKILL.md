@@ -56,3 +56,14 @@ Look up exact flags with `rc commands --schemas --json` (or `rc schema <space-se
 Images: jpg/png/webp/avif/heic/heif, up to 2 MiB. Fonts: ttf/otf, up to 5 MiB. Write or generate the file on disk first, then pass that path. Confirm flags with `rc schema media-assets upload` / `rc schema fonts upload`.
 
 Prefer the specific command. Drop to `rc api <METHOD> <path>` only for endpoints not yet in the CLI surface.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [RevenueCat CLI](https://www.revenuecat.com/docs/tools/cli): what the CLI covers
+- [Install and authenticate the CLI](https://www.revenuecat.com/docs/tools/cli/setup)
+- [CLI command reference](https://www.revenuecat.com/docs/tools/cli/commands): commands, global flags, exit codes
+- [Run CLI commands from a coding agent](https://www.revenuecat.com/docs/tools/cli/agents)

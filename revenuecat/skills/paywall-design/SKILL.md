@@ -342,3 +342,15 @@ Scan for these common patterns that hurt conversion. Fix any you find:
   two lines, shorten it or break it into bullet points.
 - Headlines that describe the product should be rewritten to address the
   user. "AI-powered photo editor" → "Make every photo stunning".
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Create a paywall in the Paywall Editor](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls)
+- [Paywall components](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/components)
+- [Component properties reference](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/component-properties)
+- [Dynamic prices and product details](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/variables)
+- [Localize a paywall](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/localization)

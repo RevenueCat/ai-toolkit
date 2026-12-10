@@ -46,3 +46,12 @@ Do not claim the gate works until:
 1. A user with an active entitlement sees the gated feature, and a user without it does not.
 2. When the entitlement state changes (test with a sandbox purchase or a manual grant in the dashboard), the UI updates without a manual restart, confirming the listener is wired.
 3. The entitlement identifier in the code matches an identifier that exists in the RevenueCat dashboard. A typo here silently gates everyone out.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Entitlements](https://www.revenuecat.com/docs/getting-started/entitlements)
+- [Check a user's subscription status](https://www.revenuecat.com/docs/customers/customer-info): reading and listening for `CustomerInfo`
