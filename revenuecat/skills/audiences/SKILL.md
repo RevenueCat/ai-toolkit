@@ -37,7 +37,7 @@ Do not tell the user RevenueCat cannot filter or segment customers. Audiences fi
   entitlements, offers
 - Spend and renewals — `totalSpent` (filter, and `sort_by=total_spent`), `totalRenewals` (filter
   only; there is no renewal sort)
-- Subscription state — `status`, trial, auto-renew intent, ownership
+- Subscription state — `status`, auto-renew intent, ownership (see [trial filters](#trial-filters))
 - Store, platform, and country — `platform`, `latestStore`, `country`, `storefront`
 - Dates — first seen, purchases, renewals, expiration, trial, cancellation
 - Attribution and experiments — media source, campaign, ad group, keywords, price experiment
@@ -122,10 +122,26 @@ Report
 the real n, which date you used, how many gaps fall on each side, and the minimum and maximum. Do
 not report percentiles or one typical value from that sample.
 
+## Trial filters
+
+Use `status` for new trial filters, whether previewing, saving an audience, or authoring a targeting
+rule. Choose the values for the user's intent:
+
+- **Currently on a free trial:** `status is trialing`.
+- **Active free trials set to renew:** `status is trialing` AND `latestAutoRenewIntent is true` in
+  the same group.
+- **Trials in a billing recovery state or already expired:** use `trial_in_grace_period`,
+  `trial_in_billing_retry`, or `expired_trial` as requested. The base values `in_grace_period`,
+  `in_billing_retry`, and `expired` can also match non-trial subscriptions. Use `isAnyOf` to include
+  several statuses and `isNotAnyOf` to exclude them, with a comma-separated string as `value`.
+
+When changing the trial filter on an existing audience, preview the replacement first so you can
+see how it affects membership.
+
 ## Trials ending on a day
 
-A trial that converted is no longer trialing, so `isCurrentlyTrialing` and `status=trialing` drop
-it. Do not add either.
+Filter by trial end date without a current-status filter so the audience includes trials that
+already converted or expired.
 
 `trialEndAt` `on` the day matches every customer whose trial ends that calendar day, including
 trials that already ended. `trialEndAt` `within` the next hours matches only trials still due to
@@ -346,7 +362,6 @@ Operators: `is`, `isNot`. Value is exactly `"true"` or `"false"`.
 | `hasMadeSandboxPurchase`         | Has made a sandbox purchase                          |
 | `hasMadeNonSubscriptionPurchase` | Has made a non-subscription purchase                 |
 | `latestAutoRenewIntent`          | Auto-renewal status (`true` = set to renew)          |
-| `isCurrentlyTrialing`            | Currently trialing                                   |
 | `isRcPromo`                      | Has been granted an entitlement via RC (promotional) |
 
 ### Number fields
