@@ -5,6 +5,17 @@ All notable changes to the RevenueCat AI Toolkit will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.2](https://github.com/RevenueCat/ai-toolkit/compare/v2.6.1...v2.6.2) (2026-12-11)
+
+
+### Synced
+
+* **skills:** update skills ([#103](https://github.com/RevenueCat/ai-toolkit/issues/103)) ([cf3d9b4](https://github.com/RevenueCat/ai-toolkit/commit/cf3d9b4fc973a2541611e15e5ea6ccee109192c1))
+* **skills:** update skills ([#104](https://github.com/RevenueCat/ai-toolkit/issues/104)) ([816280c](https://github.com/RevenueCat/ai-toolkit/commit/816280cf7c1a1ca1eb78a7bb1182ba585445d4ba))
+* **skills:** update skills ([#105](https://github.com/RevenueCat/ai-toolkit/issues/105)) ([830cde3](https://github.com/RevenueCat/ai-toolkit/commit/830cde3f17a6d72a203f3af82faf78bd34870a65))
+* **skills:** update skills ([#106](https://github.com/RevenueCat/ai-toolkit/issues/106)) ([839a045](https://github.com/RevenueCat/ai-toolkit/commit/839a045552eba09e4b1635a66c0e12002c2360ad))
+* **skills:** update skills ([#107](https://github.com/RevenueCat/ai-toolkit/issues/107)) ([23b939e](https://github.com/RevenueCat/ai-toolkit/commit/23b939ee1954e9b1b8d94b90b109660ec2a3589d))
+
 ## [2.6.1](https://github.com/RevenueCat/ai-toolkit/compare/v2.6.0...v2.6.1) (2026-12-02)
 
 
