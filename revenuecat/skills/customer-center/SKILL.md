@@ -52,3 +52,14 @@ Do not claim the integration is complete until:
 4. Dismissing the Customer Center fires the `onDismiss` callback.
 
 If the Customer Center opens but is empty, the signed in user has no purchases, or the dashboard Customer Center section is not configured. Fix in the dashboard, reload, and retry.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Customer Center](https://www.revenuecat.com/docs/tools/customer-center)
+- [Install Customer Center](https://www.revenuecat.com/docs/tools/customer-center/customer-center-installation)
+- [Integrate Customer Center](https://www.revenuecat.com/docs/tools/customer-center/customer-center-integration): links to each platform
+- [Configure Customer Center](https://www.revenuecat.com/docs/tools/customer-center/customer-center-configuration): dashboard settings

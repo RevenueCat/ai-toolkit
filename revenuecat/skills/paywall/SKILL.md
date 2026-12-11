@@ -55,3 +55,14 @@ Do not claim the integration is complete until:
 4. Closing the paywall without purchasing fires the dismiss / cancelled callback.
 
 If the paywall shows the default fallback layout instead of your template, the offering does not have a paywall attached in the dashboard. Fix this in the dashboard, then retry.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [RevenueCat Paywalls](https://www.revenuecat.com/docs/tools/paywalls)
+- [Install RevenueCatUI](https://www.revenuecat.com/docs/tools/paywalls/installation)
+- [Display a paywall](https://www.revenuecat.com/docs/tools/paywalls/displaying-paywalls)
+- [Preview and test a paywall](https://www.revenuecat.com/docs/tools/paywalls/testing-paywalls)

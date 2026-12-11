@@ -264,26 +264,31 @@ through them when the checks above do not find the cause.
       only.
 - [ ] New products: wait up to 24 hours after creating them or releasing the app.
 
-## Reference: SDK error codes
+## Reference: docs pages
 
-### Common errors
+These pages are the source of truth for error codes and known issues. Fetch the page (append `.md`
+to the URL for Markdown), quote the entry that matches the user's error or symptom, and cite it.
 
-| Error code                      | Likely cause                               | Solution                                                      |
-| ------------------------------- | ------------------------------------------ | ------------------------------------------------------------- |
-| `INVALID_APP_USER_ID`           | Reserved characters or empty string        | Use alphanumeric IDs, underscores, hyphens only               |
-| `INVALID_CREDENTIALS`           | Wrong API key or bundle ID mismatch        | Verify API key matches app                                    |
-| `NETWORK_ERROR`                 | No connectivity or firewall                | Check network, verify RevenueCat domains allowed              |
-| `STORE_PROBLEM`                 | Store downtime, config issue, iOS 18.x bug | Check store status, verify config, see Known iOS Issues below |
-| `SIGNATURE_VERIFICATION_FAILED` | Tampered receipt or config error           | Verify In-App Purchase Key (iOS) or service credentials       |
+- Every SDK error code, with its cause and fix:
+  https://www.revenuecat.com/docs/test-and-launch/errors
+- Empty offerings or products that don't load:
+  https://www.revenuecat.com/docs/offerings/troubleshooting-offerings
+- SDK problems by symptom: https://www.revenuecat.com/docs/test-and-launch/debugging/troubleshooting-the-sdks
+- Debug logging on every platform: https://www.revenuecat.com/docs/test-and-launch/debugging
+- Stale `CustomerInfo` and SDK caching: https://www.revenuecat.com/docs/test-and-launch/debugging/caching
+- Known StoreKit and iOS issues (iOS 18 purchase failures, simulator not loading products):
+  https://www.revenuecat.com/docs/known-store-issues/storekit
+- Known Google Play Billing Library issues (ProxyBillingActivity crash):
+  https://www.revenuecat.com/docs/known-store-issues/play-billing-library
+- Known Xcode issues (Xcode 26 crash on launch, Xcode 27 CocoaPods error):
+  https://www.revenuecat.com/docs/known-store-issues/xcode-26 and
+  https://www.revenuecat.com/docs/known-store-issues/xcode-27
+- App Store rejections: https://www.revenuecat.com/docs/test-and-launch/app-store-rejections
+- Webhooks that don't receive events: https://www.revenuecat.com/docs/integrations/webhooks
+- Other common issues: https://www.revenuecat.com/docs/revenuecat-support/general-troubleshooting
+- Testing purchases in each store: https://www.revenuecat.com/docs/test-and-launch/sandbox
 
-### Purchase errors
-
-| Error code                           | Solution                                                  |
-| ------------------------------------ | --------------------------------------------------------- |
-| `RECEIPT_ALREADY_IN_USE`             | Call `restorePurchases()` or sync customer                |
-| `PRODUCT_NOT_AVAILABLE_FOR_PURCHASE` | Verify product status in App Store Connect / Play Console |
-| `PURCHASE_NOT_ALLOWED`               | Check parental controls, payment method                   |
-| `PRODUCT_ALREADY_PURCHASED`          | Call `restorePurchases()` to sync                         |
+For an issue not listed here, find the page from https://www.revenuecat.com/docs/llms.txt.
 
 ## Reference: debug log interpretation
 
@@ -294,61 +299,9 @@ Ask the developer to enable debug logging:
 
 Log emoji indicators: 🍎 Apple/StoreKit · 🤖 Google Play · 📦 Amazon · 😿 RevenueCat backend.
 
-## Reference: known platform issues
+## Reference: known issue not in the docs
 
-### iOS
-
-**iOS 18.0–18.3.2: StoreKit Daemon Connection Failure**
-
-- Symptom: `STORE_PROBLEM` (NSCocoaErrorDomain Code 4097) on ~25% of purchases on physical devices.
-- Fix: Upgrade to iOS 18.4+.
-
-**iOS 18.4–18.5 Simulator: Products Don't Load**
-
-- Symptom: Products return empty in simulator with sandbox.
-- Affected: Simulator only — physical devices and production unaffected.
-- Fix: Test on physical device, or use Xcode 26+ with iOS 26+ simulators.
-
-### Android
-
-**ProxyBillingActivity NullPointerException**
-
-- Typically from automated testing or Play Store pre-launch reports on LG Nexus 5X / rooted devices.
-- Safe to ignore/silence in crash reporting tools.
-
-**NoCoreLibraryDesugaringException / NoClassDefFoundError when starting a purchase**
+**NoCoreLibraryDesugaringException / NoClassDefFoundError when starting a purchase (Android)**
 
 - Only SDK versions on Play Billing Library 7.1 can hit this: purchases-android 8.10.8 to 8.25.0 (a raw `NoClassDefFoundError` before 8.16.0, `NoCoreLibraryDesugaringException` from 8.16.0), and the `purchases-bc7` artifacts (9.14.1 to 10.12.0) that 10.13.0 removed. Versions on Billing Library 8 or later are not affected, and 11.1.0 deprecates the exception and never throws it.
 - Fix: upgrade the SDK, or enable core library desugaring in `build.gradle`.
-
-## Reference: App Store rejection troubleshooting
-
-**"Issues fetching products"** — Products must be submitted for review with the app on first submission. Create products in App Store Connect, then submit app and products together.
-
-**"Error during purchase" (Sandbox)** — Apple sandbox downtime. Inform reviewer, provide RevenueCat sandbox dashboard screenshot showing test purchases work, ask to retry.
-
-**"Content not unlocked after purchase"** — Verify product → entitlement connection in RevenueCat. Ensure app calls `getCustomerInfo()` after purchase.
-
-## Reference: common issues
-
-**User purchased but has no entitlement** — Check product → entitlement attachment and verify store identifier matches exactly.
-
-**Offering returns empty** — Verify a `current` offering exists, packages have products attached, and products exist in the app's store.
-
-**Webhook not receiving events** — Verify URL is internet-accessible and returns 200 OK. Test with webhook.site.
-
-**Subscription status out of sync** — SDK caches `CustomerInfo` for 5 min (foreground). Force refresh:
-
-```swift
-// iOS
-Purchases.shared.getCustomerInfo(fetchPolicy: .fetchCurrent) { ... }
-```
-
-```kotlin
-// Android
-Purchases.sharedInstance.getCustomerInfoWith(CacheFetchPolicy.FETCH_CURRENT) { ... }
-```
-
-**SDK crashes on launch (iOS / Xcode 26)** — Initialize RevenueCat before other networking libraries.
-
-**SDK crashes when starting a purchase (Android, Play Billing Library 7.1)**: upgrade the SDK, or enable core library desugaring. See NoCoreLibraryDesugaringException above.

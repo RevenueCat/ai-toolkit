@@ -49,3 +49,13 @@ Do not claim identity sync works until:
 2. Signing out clears the ID back to a fresh anonymous user; signing in as a different account switches to that account's purchases (or shows none if it is a new account).
 3. A purchase made while anonymous, followed by `logIn`, remains attached to the signed in user (aliased, not lost).
 4. Calling `logOut` while already anonymous is handled, not treated as a crash or a silent success.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Identify customers with App User IDs](https://www.revenuecat.com/docs/customers/identifying-customers)
+- [Customers in RevenueCat](https://www.revenuecat.com/docs/customers/user-ids): anonymous and identified IDs
+- [Configure restore behavior](https://www.revenuecat.com/docs/projects/restore-behavior): what happens when a restore finds purchases owned by another App User ID

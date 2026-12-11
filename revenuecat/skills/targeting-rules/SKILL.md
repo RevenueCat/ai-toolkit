@@ -184,3 +184,12 @@ would then follow that audience, so if the audience is modified, the rule will b
 Offer once per conversation. Do not offer when the rule uses a saved audience or targets every
 customer. If the user accepts, call `create-audience` with the rule's `audience_rules` and a name
 (ask for one if they didn't give it), then `update-targeting-rule` with the new `audience_id`.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Target Offerings by audience](https://www.revenuecat.com/docs/tools/targeting)
+- [Target Offerings by placement](https://www.revenuecat.com/docs/tools/targeting/placements)

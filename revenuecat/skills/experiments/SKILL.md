@@ -47,3 +47,13 @@ When you have the literal, compare it to the dashboard identifier before answeri
 If a `running` or `paused` experiment's `iteration` is not `null`, its variants or audience can change by starting a new iteration in the dashboard. You can't start one. The new iteration's results start from zero, so the user should expect less data at first.
 
 To interpret results once the experiment is running, use the `experiment-analysis` skill.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [RevenueCat Experiments](https://www.revenuecat.com/docs/tools/experiments-v1)
+- [Configure an experiment](https://www.revenuecat.com/docs/tools/experiments-v1/configuring-experiments-v1)
+- [Create Offerings to test](https://www.revenuecat.com/docs/tools/experiments-v1/creating-offerings-to-test)

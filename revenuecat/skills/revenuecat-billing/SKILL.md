@@ -67,3 +67,11 @@ invoice details.
 
 If they need more than one Tax ID, or want invoices forwarded to a different email, they need
 to contact RevenueCat support. Do not offer this proactively — only when they explicitly ask.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Manage account settings and billing](https://www.revenuecat.com/docs/welcome/set-up-revenuecat/account-management)

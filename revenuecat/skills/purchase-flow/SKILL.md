@@ -50,3 +50,15 @@ Do not claim the flow works until:
 2. Cancelling the store sheet does not show an error alert and does not leave the UI in a loading state.
 3. A second purchase attempt for the same active subscription is handled cleanly (StoreKit / Play Billing will surface a `productAlreadyPurchased` / `receiptAlreadyInUse` path; the flow should not crash).
 4. The restore button, on a fresh install signed in to the same store account, restores the entitlement and updates the UI.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Fetch and display products](https://www.revenuecat.com/docs/getting-started/displaying-products)
+- [Make a purchase](https://www.revenuecat.com/docs/getting-started/making-purchases)
+- [Restore purchases](https://www.revenuecat.com/docs/getting-started/restoring-purchases)
+- [Non-subscription purchases](https://www.revenuecat.com/docs/platform-resources/non-subscriptions): consumables and one-time purchases
+- [SDK errors](https://www.revenuecat.com/docs/test-and-launch/errors): cause and fix for each error code

@@ -123,3 +123,12 @@ If many enrolled customers are on builds without the feature, say that the varia
 # Step 5: Report your overall findings
 
 Report your overall findings back to the user. Link to relevant entities in the dashboard when helpful, using the dashboard URL a tool result gives you or the `dashboard-links` skill.
+
+## Docs
+
+Check these pages before answering from memory, and cite the one you used. Append `.md` to a
+URL for Markdown. For anything not listed, find the page from
+https://www.revenuecat.com/docs/llms.txt.
+
+- [Interpret experiment results](https://www.revenuecat.com/docs/tools/experiments-v1/experiments-results-v1)
+- [Understand Offering experiments](https://www.revenuecat.com/docs/tools/experiments-v1/experiments-overview-v1)
