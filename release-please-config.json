@@ -18,7 +18,7 @@
   "packages": {
     ".": {
       "release-type": "node",
-      "package-name": "ai-toolkit",
+      "package-name": "",
       "exclude-paths": ["revenuecat-play-billing"],
       "extra-files": [
         { "type": "json", "path": ".claude-plugin/marketplace.json", "jsonpath": "$.plugins[?(@.name=='revenuecat')].version" },
