@@ -46,6 +46,8 @@ When you have the literal, compare it to the dashboard identifier before answeri
 
 If a `running` or `paused` experiment's `iteration` is not `null`, its variants or audience can change by starting a new iteration in the dashboard. You can't start one. The new iteration's results start from zero, so the user should expect less data at first.
 
+When a new iteration removes a variant, its letter is never used again, so variant keys can skip letters, for example `a`, `b`, `c` and `e`. Do not report a gap as a problem or as an item to check.
+
 To interpret results once the experiment is running, use the `experiment-analysis` skill.
 
 ## Docs
