@@ -33,15 +33,18 @@ There is no first-class CLI command for audiences; use the MCP tools below.
 Do not tell the user RevenueCat cannot filter or segment customers. Audiences filter on the
 [fields](#fields) below, including:
 
-- Product and duration — `latestProduct`, `allPurchasedProductIds`, `latestPurchasedOffering`,
-  entitlements, offers
+- Product and duration — `latestProduct`, `latestSubscriptionGroup`, `allPurchasedProductIds`,
+  `latestPurchasedOffering`, entitlements, offers
 - Spend and renewals — `totalSpent` (filter, and `sort_by=total_spent`), `totalRenewals` (filter
   only; there is no renewal sort)
-- Subscription state — `status`, trial, auto-renew intent, ownership
-- Store, platform, and country — `platform`, `latestStore`, `country`, `storefront`
+- Subscription state — `status`, auto-renew intent, ownership (see [trial filters](#trial-filters))
+- Store, platform, and country — `platform`, `sdkFlavor`, `latestStore`, `appConfigStore`,
+  last seen app, `country`, `storefront`
 - Dates — first seen, purchases, renewals, expiration, trial, cancellation
+- Ads — `totalAdRevenue`, `totalAdImpressions`, rewarded ads watched, last ad impression
 - Attribution and experiments — media source, campaign, ad group, keywords, price experiment
-- Identity and custom attributes — app user ID, email, locale, `customAttribute:{key}`
+- Identity and custom attributes — app user ID, email, display name, locale,
+  `customAttribute:{key}`
 
 Map the question onto those fields, then follow [filtering ad-hoc audiences](#filtering-ad-hoc-audiences).
 Use `preview-audience` to read matches; do not `create-audience` just to inspect a sample.
@@ -122,10 +125,29 @@ Report
 the real n, which date you used, how many gaps fall on each side, and the minimum and maximum. Do
 not report percentiles or one typical value from that sample.
 
+## Trial filters
+
+Use `status` for new trial filters, whether previewing, saving an audience, or authoring a targeting
+rule. Choose the values for the user's intent:
+
+- **Currently on a free trial:** `status is trialing`.
+- **Active free trials set to renew:** `status is trialing` AND `latestAutoRenewIntent is true` in
+  the same group.
+- **Trials in a billing recovery state or already expired:** use `trial_in_grace_period`,
+  `trial_in_billing_retry`, or `expired_trial` as requested. The base values `in_grace_period`,
+  `in_billing_retry`, and `expired` can also match non-trial subscriptions. Use `isAnyOf` to include
+  several statuses and `isNotAnyOf` to exclude them, with a comma-separated string as `value`.
+
+`isCurrentlyTrialing` is retired: new or changed rules that use it are rejected. When an existing
+audience still has it, replace it with `status`.
+
+When changing the trial filter on an existing audience, preview the replacement first so you can
+see how it affects membership.
+
 ## Trials ending on a day
 
-A trial that converted is no longer trialing, so `isCurrentlyTrialing` and `status=trialing` drop
-it. Do not add either.
+Filter by trial end date without a current-status filter so the audience includes trials that
+already converted or expired.
 
 `trialEndAt` `on` the day matches every customer whose trial ends that calendar day, including
 trials that already ended. `trialEndAt` `within` the next hours matches only trials still due to
@@ -278,26 +300,37 @@ Use these exact `field` strings. Tables and export columns are documented in
 
 Operators: `is`, `isNot`, `contains`, `doesNotContain`, `isEmpty`, `isNotEmpty`.
 
-| Field                     | Meaning                           |
-| ------------------------- | --------------------------------- |
-| `customerId`              | App user ID                       |
-| `originalAppUserId`       | Original app user ID              |
-| `email`                   | Email                             |
-| `phoneNumber`             | Phone number                      |
-| `locale`                  | Locale                            |
-| `platformVersion`         | Platform (OS) version             |
-| `projectId`               | Project ID (e.g. `proj1ab2c3d4`)  |
-| `projectName`             | Project name                      |
-| `appConfigId`             | App ID (e.g. `app1ab2c3d4`)       |
-| `appConfigName`           | App name                          |
-| `idfa`                    | IDFA                              |
-| `idfv`                    | IDFV                              |
-| `gpsAdId`                 | GPS ad ID                         |
-| `latestPurchasedOffering` | Latest purchased offering         |
-| `latestOffer`             | Latest offer identifier           |
-| `latestEntitlements`      | Latest purchase's entitlements    |
-| `activeEntitlements`      | Active entitlement identifiers    |
-| `allPurchasedProductIds`  | All purchased product identifiers |
+| Field                     | Meaning                          |
+| ------------------------- | -------------------------------- |
+| `customerId`              | App user ID                      |
+| `originalAppUserId`       | Original app user ID             |
+| `email`                   | Email                            |
+| `displayName`             | Display name                     |
+| `phoneNumber`             | Phone number                     |
+| `locale`                  | Locale                           |
+| `platformVersion`         | Platform (OS) version            |
+| `projectId`               | Project ID (e.g. `proj1ab2c3d4`) |
+| `projectName`             | Project name                     |
+| `appConfigId`             | App ID (e.g. `app1ab2c3d4`)      |
+| `appConfigName`           | App name                         |
+| `idfa`                    | IDFA                             |
+| `idfv`                    | IDFV                             |
+| `gpsAdId`                 | GPS ad ID                        |
+| `latestPurchasedOffering` | Latest purchased offering        |
+| `latestOffer`             | Latest offer identifier          |
+
+### List fields
+
+Operators: `is`, `isNot`, `contains`, `doesNotContain`, `containsAnyOf`, `isEmpty`, `isNotEmpty`.
+Each field holds a list of identifiers. `contains` is a case-insensitive substring match over the
+list, so `contains pro` also matches `pro_plus`; `containsAnyOf` takes a comma-separated string and
+matches any of them the same way.
+
+| Field                    | Meaning                           |
+| ------------------------ | --------------------------------- |
+| `latestEntitlements`     | Latest purchase's entitlements    |
+| `activeEntitlements`     | Active entitlement identifiers    |
+| `allPurchasedProductIds` | All purchased product identifiers |
 
 ### Version fields
 
@@ -313,28 +346,35 @@ version they purchased on.
 
 ### Enum fields
 
-Operators: `is`, `isNot`, `isAnyOf`, `isNotAnyOf`, `isEmpty`, `isNotEmpty`.
+Operators: `is`, `isNot`, `isAnyOf`, `isNotAnyOf`, `isEmpty`, `isNotEmpty`. `platform`,
+`latestProduct`, `mediaSource`, `campaign`, `adGroup`, `ad`, `keyword`, `creative`, and
+`priceExperimentId` also take `contains` and `doesNotContain`, a case-insensitive substring match.
 
-| Field                    | Values                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `platform`               | `iOS`, `android`, `web`, `macOS`, `amazon`, `roku`, `tvOS`, `visionOS`, `watchOS`                                         |
-| `status`                 | `active`, `trialing`, `in_grace_period`, `in_billing_retry`, `paused`, `expired`, `incomplete`, `unknown`                 |
-| `latestStore`            | `app_store`, `play_store`, `promotional`, `mac_app_store`, `stripe`, `amazon`, `roku`, `rc_billing`, `paddle`, `external` |
-| `anyActiveStore`         | Any active store — same store identifiers as `latestStore`                                                                |
-| `latestOwnershipType`    | `PURCHASED`, `FAMILY_SHARED`                                                                                              |
-| `latestOfferType`        | `no_offer`, `free_trial`, `introductory_offer`, `offer_code`, `promotional_offer`, `win_back_offer`, `unspecified_offer`  |
-| `priceExperimentVariant` | `a`, `b`, `c`, `d`                                                                                                        |
-| `country`                | Last seen country — ISO 3166-1 alpha-2 codes (e.g. `US`, `DE`)                                                            |
-| `latestStoreCountry`     | ISO 3166-1 alpha-2 country codes                                                                                          |
-| `storefront`             | Store country — ISO 3166-1 alpha-2 codes                                                                                  |
-| `mediaSource`            | project-specific — [fetch valid values](#fetching-project-specific-values)                                                |
-| `campaign`               | project-specific — fetch valid values                                                                                     |
-| `adGroup`                | project-specific — fetch valid values                                                                                     |
-| `ad`                     | project-specific — fetch valid values                                                                                     |
-| `keyword`                | project-specific — fetch valid values                                                                                     |
-| `creative`               | project-specific — fetch valid values                                                                                     |
-| `priceExperimentId`      | project-specific — fetch valid values                                                                                     |
-| `latestProduct`          | product IDs of the project — fetch valid values                                                                           |
+| Field                      | Values                                                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform`                 | `iOS`, `android`, `web`, `macOS`, `amazon`, `roku`, `tvOS`, `visionOS`, `watchOS`                                                                                                |
+| `status`                   | `active`, `trialing`, `in_grace_period`, `in_billing_retry`, `paused`, `expired`, `incomplete`, `unknown`                                                                        |
+| `latestStore`              | `app_store`, `play_store`, `promotional`, `mac_app_store`, `stripe`, `amazon`, `roku`, `rc_billing`, `paddle`, `external`                                                        |
+| `anyActiveStore`           | Any active store — same store identifiers as `latestStore`                                                                                                                       |
+| `latestOwnershipType`      | `PURCHASED`, `FAMILY_SHARED`                                                                                                                                                     |
+| `latestOfferType`          | `no_offer`, `free_trial`, `introductory_offer`, `offer_code`, `promotional_offer`, `win_back_offer`, `unspecified_offer`                                                         |
+| `priceExperimentVariant`   | `a`, `b`, `c`, `d`                                                                                                                                                               |
+| `country`                  | Last seen country — ISO 3166-1 alpha-2 codes (e.g. `US`, `DE`)                                                                                                                   |
+| `latestStoreCountry`       | ISO 3166-1 alpha-2 country codes                                                                                                                                                 |
+| `storefront`               | Store country — ISO 3166-1 alpha-2 codes                                                                                                                                         |
+| `mediaSource`              | project-specific — [fetch valid values](#fetching-project-specific-values)                                                                                                       |
+| `campaign`                 | project-specific — fetch valid values                                                                                                                                            |
+| `adGroup`                  | project-specific — fetch valid values                                                                                                                                            |
+| `ad`                       | project-specific — fetch valid values                                                                                                                                            |
+| `keyword`                  | project-specific — fetch valid values                                                                                                                                            |
+| `creative`                 | project-specific — fetch valid values                                                                                                                                            |
+| `priceExperimentId`        | project-specific — fetch valid values                                                                                                                                            |
+| `latestProduct`            | product IDs of the project — fetch valid values                                                                                                                                  |
+| `latestSubscriptionGroup`  | Latest purchase's subscription group (`pgrp…`) — fetch valid values                                                                                                              |
+| `sdkFlavor`                | Last seen SDK — `ios`, `android`, `react-native`, `flutter`, `capacitor`, `kmp`, `unity`, `web`, `cordova`                                                                       |
+| `appConfigStore`           | Store of the app in `appConfigId` — `app_store`, `play_store`, `mac_app_store`, `stripe`, `amazon`, `external`, `rc_billing`, `roku`, `paddle`, `paypal`, `galaxy`, `test_store` |
+| `lastSeenAppConfigId`      | App the customer was last seen in — app ID (e.g. `app1ab2c3d4`) from `list-apps`                                                                                                 |
+| `customerListExportStatus` | Status column of **Export all** — `active`, `free_trial`, `intro_period`, `promotional`, `cancelled`, `cancelled_trial`, `billing_issue`, `billing_issue_trial`, `expired`       |
 
 ### Boolean fields
 
@@ -346,7 +386,6 @@ Operators: `is`, `isNot`. Value is exactly `"true"` or `"false"`.
 | `hasMadeSandboxPurchase`         | Has made a sandbox purchase                          |
 | `hasMadeNonSubscriptionPurchase` | Has made a non-subscription purchase                 |
 | `latestAutoRenewIntent`          | Auto-renewal status (`true` = set to renew)          |
-| `isCurrentlyTrialing`            | Currently trialing                                   |
 | `isRcPromo`                      | Has been granted an entitlement via RC (promotional) |
 
 ### Number fields
@@ -354,46 +393,55 @@ Operators: `is`, `isNot`. Value is exactly `"true"` or `"false"`.
 Operators: `equal`, `notEqual`, `greaterThan`, `greaterThanOrEqual`, `lessThan`,
 `lessThanOrEqual`, `isEmpty`, `isNotEmpty`. Value is a numeric string, e.g. `"50"`.
 
-| Field           | Meaning                  |
-| --------------- | ------------------------ |
-| `totalSpent`    | Total spent              |
-| `totalRenewals` | Total number of renewals |
+| Field                        | Meaning                              |
+| ---------------------------- | ------------------------------------ |
+| `totalSpent`                 | Total spent                          |
+| `totalRenewals`              | Total number of renewals             |
+| `totalAdRevenue`             | Total ad revenue, in USD             |
+| `totalAdImpressions`         | Total number of ad impressions       |
+| `totalRewardedAdCompletions` | Total number of rewarded ads watched |
 
 ### Date fields
 
-Operators: `before`, `beforeOrOn`, `on`, `after`, `afterOrOn`, `within`, `between`, `notBetween`,
-`isEmpty`, `isNotEmpty`.
+Operators: `before`, `beforeOrOn`, `on`, `after`, `afterOrOn`, `within`, `notWithin`, `between`,
+`notBetween`, `isEmpty`, `isNotEmpty`. `notWithin` also matches customers with no date: "not seen
+in the last 30 days" includes customers never seen.
 
-| Field                  | Meaning                        |
-| ---------------------- | ------------------------------ |
-| `firstSeenAt`          | First seen                     |
-| `lastSeenAt`           | Last seen                      |
-| `firstPurchaseAt`      | First purchase                 |
-| `mostRecentPurchaseAt` | Most recent purchase           |
-| `mostRecentRenewalAt`  | Most recent renewal            |
-| `latestExpirationAt`   | Latest expiration              |
-| `trialStartAt`         | Trial start                    |
-| `trialEndAt`           | Trial end                      |
-| `subscriptionOptOutAt` | Most recent cancellation       |
-| `trialOptOutAt`        | Most recent trial cancellation |
+| Field                        | Meaning                        |
+| ---------------------------- | ------------------------------ |
+| `firstSeenAt`                | First seen                     |
+| `lastSeenAt`                 | Last seen                      |
+| `firstPurchaseAt`            | First purchase                 |
+| `mostRecentPurchaseAt`       | Most recent purchase           |
+| `mostRecentRenewalAt`        | Most recent renewal            |
+| `latestExpirationAt`         | Latest expiration              |
+| `trialStartAt`               | Trial start                    |
+| `trialEndAt`                 | Trial end                      |
+| `subscriptionOptOutAt`       | Most recent cancellation       |
+| `trialOptOutAt`              | Most recent trial cancellation |
+| `lastAdImpressionAt`         | Last ad impression             |
+| `lastRewardedAdCompletionAt` | Last rewarded ad watched       |
 
 ### Custom attribute fields
 
 Customer attributes are filterable with the field `customAttribute:{key}`, where `{key}` is the
 attribute key exactly as set on customers (e.g. `customAttribute:favorite_team`). They use the enum
-operators (`is`, `isNot`, `isAnyOf`, `isNotAnyOf`, `isEmpty`, `isNotEmpty`). Fetch the known keys
+operators (`is`, `isNot`, `isAnyOf`, `isNotAnyOf`, `isEmpty`, `isNotEmpty`) and `containsAnyOf`, a
+case-insensitive substring match on any of a comma-separated list of values. Fetch the known keys
 and values with `get-audience-filter-options` (see
 [fetching project-specific values](#fetching-project-specific-values)) — never invent a key.
 
 ## Value Formats
 
 - `isEmpty` / `isNotEmpty` — set `"value": ""` (the value is ignored).
-- `isAnyOf` / `isNotAnyOf` — comma-separated string: `"value": "US,CA,MX"`.
+- `isAnyOf` / `isNotAnyOf` / `containsAnyOf` — comma-separated string: `"value": "US,CA,MX"`.
+- `latestProduct` — `is`, `isNot`, `isAnyOf`, `isNotAnyOf` take product IDs (`prod…`);
+  `contains` / `doesNotContain` take the store product identifier text.
 - `before`, `beforeOrOn`, `on`, `after`, `afterOrOn` — calendar date `"value": "2026-01-31"`
   (`YYYY-MM-DD`).
 - `between` / `notBetween` — stringified JSON with exactly `from` and `to`:
   `"value": "{\"from\":\"2026-01-01\",\"to\":\"2026-01-31\"}"` (`from` ≤ `to`).
-- `within` — stringified JSON with exactly `direction`, `value`, `unit`:
+- `within` / `notWithin` — stringified JSON with exactly `direction`, `value`, `unit`:
   `"value": "{\"direction\":\"last\",\"value\":30,\"unit\":\"days\"}"`. `direction` is `last` or
   `next`; `unit` is `minutes`, `hours`, or `days`; `value` is a non-negative integer.
   `before`/`beforeOrOn`/`after`/`afterOrOn` also accept this relative format (not `on`).
@@ -401,12 +449,13 @@ and values with `get-audience-filter-options` (see
 ## Fetching Project-Specific Values
 
 Fields marked project-specific (`mediaSource`, `campaign`, `adGroup`, `ad`, `keyword`, `creative`,
-`priceExperimentId`, `latestProduct`) and custom attributes only match values that exist in the
-project's data. Fetch the real values with the `get-audience-filter-options` tool.
+`priceExperimentId`, `latestProduct`, `latestSubscriptionGroup`) and custom attributes only match
+values that exist in the project's data. Fetch the real values with the
+`get-audience-filter-options` tool.
 Arguments:
 
 - `project_id` (required)
-- `fields` (required, at least one) — the fields to load options for: any of the eight fields
+- `fields` (required, at least one) — the fields to load options for: any of the nine fields
   above, `customAttribute:{key}` for one custom attribute, or `customAttribute` to list every
   custom attribute key with its values. Pass only the fields you need.
 

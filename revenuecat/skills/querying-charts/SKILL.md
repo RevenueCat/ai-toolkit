@@ -64,14 +64,15 @@ down.
 ### Choosing dates and resolution
 
 - Relative ranges phrased in weeks, months, or quarters ("last 2 weeks", "last month") are
-  ambiguous. If today is Friday 2026-07-31, "last 2 weeks" can mean Jul 18–31 (the trailing
-  14 days), Jul 12–25 (the last two full weeks), or Jul 19–31 (the last full week plus the
+  ambiguous. If today is Friday 2026-07-31, "last 2 weeks" can mean Jul 17–31 (the last
+  14 days plus today), Jul 12–25 (the last two full weeks), or Jul 19–31 (the last full week plus the
   current one). Ask which the user means before querying, offering each reading with its concrete
   dates. Skip the question only when the phrasing already pins the dates down: explicit dates, a
   range stated in days, wording that names full calendar periods ("the previous calendar month",
   "the last two full weeks"), or an earlier clarification in the conversation.
-- Ranges stated in days ("last 14 days", "last 30 days") are trailing windows ending today. Ranges
-  are inclusive: end date is today, start date is N-1 days before.
+- Ranges stated in days ("last 14 days", "last 30 days") match the dashboard's "Last N days": the N
+  complete days before today plus today so far. End date is today, start date is N days before
+  today (on 2026-07-31, "last 30 days" is 2026-07-01 to 2026-07-31).
 - Every period's label is the first day of the calendar period containing it (the week, month, or
   quarter start), regardless of `start_date`. Weekly buckets start on the developer's configured
   week start day (a dashboard-level preference, e.g. Sunday or Monday), so week labels vary per
@@ -659,7 +660,7 @@ https://app.revenuecat.com/projects/{project_id}/charts/{chart_name}?range={rang
 **Correct example:**
 
 ```
-https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-16%3A2026-02-13
+https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-15%3A2026-02-13
 ```
 
 **WRONG — do not use:**
@@ -761,10 +762,10 @@ When translating from API parameters to dashboard URLs:
 
 User wants: "Revenue chart for last 90 days, segmented by country, filtered to US and Germany"
 
-Calculate dates: if today is 2026-02-13, then 90 days ago is 2025-11-16.
+Calculate dates: if today is 2026-02-13, then the start date is 90 days before today: 2025-11-15.
 
 ```
-https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-16%3A2026-02-13&segment=country&filter=country%3A%3D%3AUS&filter=country%3A%3D%3ADE
+https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-15%3A2026-02-13&segment=country&filter=country%3A%3D%3AUS&filter=country%3A%3D%3ADE
 ```
 
 User wants: "Churn chart from August 2025 to now"
