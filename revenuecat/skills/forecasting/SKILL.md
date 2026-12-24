@@ -79,9 +79,9 @@ for that duration (for monthlies due ≈ stock; for quarterlies and longer terms
       start_date="<YYYY-MM-DD>",
       end_date="<YYYY-MM-DD>",
       segment="expiration_month",
-      selectors="{\"measure\": \"mrr\"}",  # JSON string, not an object; not active_subscriptions
-      limit_num_segments=24,               # so later months are not folded into Other
-      # optional: filters="[{\"name\": \"product_duration\", \"values\": [\"P1Y\"]}]"
+      selectors={"measure": "mrr"},  # not active_subscriptions
+      limit_num_segments=24,         # so later months are not folded into Other
+      # optional: filters=[{"name": "product_duration", "values": ["P1Y"]}]
     )
 
 Use the same `get-chart-data` pattern for Retention / Cohort Explorer / MRR / MRR Movement — but
