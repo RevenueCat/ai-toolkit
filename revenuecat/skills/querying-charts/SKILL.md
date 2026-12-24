@@ -50,7 +50,7 @@ down.
     segmentable. For example, `conversion_to_paying` may support `product_id` and
     `offering_identifier` as filters but not as segments.
 - `user_selectors` are chart-specific switches that change what metric or window the chart returns.
-  Each selector is keyed by the selector ID to pass in `get-chart-data`'s `selectors` JSON object
+  Each selector is keyed by the selector ID to pass in `get-chart-data`'s `selectors` object
   and usually includes allowed option IDs plus a default. For example, the `revenue` chart may use
   `revenue_type` (`revenue`, `revenue_net_of_taxes`, `proceeds`), while conversion charts may use
   `conversion_timeframe` and default to `7_days`. State non-default selector choices when presenting
@@ -64,14 +64,15 @@ down.
 ### Choosing dates and resolution
 
 - Relative ranges phrased in weeks, months, or quarters ("last 2 weeks", "last month") are
-  ambiguous. If today is Friday 2026-07-31, "last 2 weeks" can mean Jul 18–31 (the trailing
-  14 days), Jul 12–25 (the last two full weeks), or Jul 19–31 (the last full week plus the
+  ambiguous. If today is Friday 2026-07-31, "last 2 weeks" can mean Jul 17–31 (the last
+  14 days plus today), Jul 12–25 (the last two full weeks), or Jul 19–31 (the last full week plus the
   current one). Ask which the user means before querying, offering each reading with its concrete
   dates. Skip the question only when the phrasing already pins the dates down: explicit dates, a
   range stated in days, wording that names full calendar periods ("the previous calendar month",
   "the last two full weeks"), or an earlier clarification in the conversation.
-- Ranges stated in days ("last 14 days", "last 30 days") are trailing windows ending today. Ranges
-  are inclusive: end date is today, start date is N-1 days before.
+- Ranges stated in days ("last 14 days", "last 30 days") match the dashboard's "Last N days": the N
+  complete days before today plus today so far. End date is today, start date is N days before
+  today (on 2026-07-31, "last 30 days" is 2026-07-01 to 2026-07-31).
 - Every period's label is the first day of the calendar period containing it (the week, month, or
   quarter start), regardless of `start_date`. Weekly buckets start on the developer's configured
   week start day (a dashboard-level preference, e.g. Sunday or Monday), so week labels vary per
@@ -125,15 +126,15 @@ Example — "We added a perk to the Pro plan. Did trials change?"
 - For questions spanning several projects, make one `get-chart-data` call per project and issue
   them in parallel batches of about 10–20. Wider batches risk the API rate limit; check each batch
   for rate-limited calls and re-issue only those. Don't fall back to one call at a time.
-- Use available `filters` to constrain the output. They are a JSON-encoded array of
+- Use available `filters` to constrain the output. They are an array of
   `{"name": "<filter id>", "values": ["<value id>", ...]}`.
   - Values within one entry are ORed; separate entries are ANDed. Example: App Store revenue in the
     US or the UK:
-    `"[{\"name\": \"store\", \"values\": [\"app_store\"]}, {\"name\": \"country\", \"values\": [\"US\", \"GB\"]}]"`.
+    `[{"name": "store", "values": ["app_store"]}, {"name": "country", "values": ["US", "GB"]}]`.
   - Use at most one entry per filter name: a repeated name silently replaces the earlier entry
     (it does not combine with it). Filter values must not contain commas.
-- Use the available `selectors` for configuring the chart. They are a JSON-encoded object mapping
-  selector IDs to option IDs, e.g. `"{\"revenue_type\": \"proceeds\"}"`. Omitted selectors use their
+- Use the available `selectors` for configuring the chart. They are an object mapping
+  selector IDs to option IDs, e.g. `{"revenue_type": "proceeds"}`. Omitted selectors use their
   defaults; the response echoes the applied values in `user_selectors`.
 - Use `segment` to group the output by some of the segmentable dimension IDs:
   - Note that segmenting multiplies output size. You can keep responses small by using a coarser
@@ -511,7 +512,7 @@ the user asked why or you're volunteering it, follow this order before answering
    - Call `get-product-store-state` before saying a product is retired, unavailable, or no longer
      selling — it returns live store status and per-region availability. Report what it means in plain
      language ("live on the Play Store in the US"), never raw field names or status codes.
-   - If experiments and offerings don't explain it, call `list-paywalls` for paywall changes.
+   - If experiments and offerings don't explain it, call `list-paywalls`, and `list-flows` with `exclude_type: ["web-funnel"]`, in one turn for paywall changes.
    - Many apps choose which plans to show in their own code or in another paywall tool, outside
      RevenueCat. An unchanged offering or an empty audit log means only that nothing changed in
      RevenueCat. Do not write "no other changes": say what you checked, and that a change made in
@@ -659,7 +660,7 @@ https://app.revenuecat.com/projects/{project_id}/charts/{chart_name}?range={rang
 **Correct example:**
 
 ```
-https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-16%3A2026-02-13
+https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-15%3A2026-02-13
 ```
 
 **WRONG — do not use:**
@@ -761,10 +762,10 @@ When translating from API parameters to dashboard URLs:
 
 User wants: "Revenue chart for last 90 days, segmented by country, filtered to US and Germany"
 
-Calculate dates: if today is 2026-02-13, then 90 days ago is 2025-11-16.
+Calculate dates: if today is 2026-02-13, then the start date is 90 days before today: 2025-11-15.
 
 ```
-https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-16%3A2026-02-13&segment=country&filter=country%3A%3D%3AUS&filter=country%3A%3D%3ADE
+https://app.revenuecat.com/projects/1ab2c3d4/charts/revenue?range=Custom%3A2025-11-15%3A2026-02-13&segment=country&filter=country%3A%3D%3AUS&filter=country%3A%3D%3ADE
 ```
 
 User wants: "Churn chart from August 2025 to now"

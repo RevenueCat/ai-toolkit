@@ -43,16 +43,22 @@ project's rule.
 
 # Choosing who a rule targets
 
-A legacy rule targets customers in one of three ways:
+A rule of either type targets customers in one of three ways:
 
-- `audience_rules`: a custom audience filter that belongs to this rule only. This is the default.
-- `audience_id`: a saved audience, from `list-audiences`. Use it only when the user names a saved
-  audience or asks to use one.
+- `audience_rules`: a custom audience filter that belongs to this rule only. This is the default for
+  legacy rules.
+- `audience_id`: a saved audience, from `list-audiences`. On a legacy rule, use it only when the
+  user names a saved audience or asks to use one.
 - Every customer: send `"audience_rules": {"groups": []}`.
 
-Never call `create-audience` to build a rule's audience, and do not look through existing
-audiences for one to reuse unless requested by the user. A saved audience is shared, so editing it
-later would silently change this rule too and that's important for the user to know.
+Never call `create-audience` to build a rule's audience. For a legacy rule, do not look through
+existing audiences for one to reuse unless requested by the user. A saved audience is shared, so
+editing it later would silently change this rule too and that's important for the user to know.
+
+For a checkpoint rule, prefer a saved audience, which makes analytics easier to follow. Unless the
+rule targets every customer or filters on a custom variable, call `list-audiences` first and use an
+audience whose `rules` match the request exactly. Tell the user which one you used, and that editing
+it later changes this rule too. If none matches exactly, use `audience_rules`.
 
 Correct, for "users in Spain and Ghana see the monthly offering":
 
@@ -72,6 +78,22 @@ Wrong: one rule per country, or a `create-audience` call followed by `audience_i
 `audience_rules` takes the same `groups`/`conditions` shape as `preview-audience` and
 `create-audience`. Load the `audiences` skill for its fields, operators, and value formats, and
 fetch project-specific values with `get-audience-filter-options` before using them.
+
+Checkpoint rule audiences differ in two ways:
+
+- Some filters are refused, also inside a saved audience, such as `email` and `phoneNumber`, which
+  are personal data (PII), and `latestProduct` with `is` or `isAnyOf`, which the SDK can't read.
+- They can filter on custom variables the app sets in the SDK: `customVariable:<key>` for a string,
+  `customVariable:number:<key>`, or `customVariable:boolean:<key>`. Use a matching variable
+  from `custom_variables` in `get-project-ui-config`, with its type. If none fits, ask the user for
+  the key and type their app sets. Legacy rules and saved audiences can't use these. They accept
+  fewer operators than other fields, and all of them accept `isEmpty` and `isNotEmpty`:
+  - string: `is`, `isNot`, `contains`, `doesNotContain`
+  - number: `equal`, `notEqual`
+  - boolean: `is`, `isNot`
+
+  There is no `isAnyOf`. To match any of several values, use one group per value, and repeat the
+  group's other conditions in each.
 
 Create one rule when the request serves one offering to several segments, and combine the
 segments in its audience: values of one field with `isAnyOf`, other alternatives as separate
@@ -111,8 +133,8 @@ checkpoint doesn't have returns 409, so reload and try again.
 # Creating and updating
 
 - Audience: send `audience_rules` or `audience_id`, never both (see
-  [Choosing who a rule targets](#choosing-who-a-rule-targets)). A checkpoint rule always needs
-  `audience_id`, which can't be set to `null`; `audience_rules` applies to legacy rules only.
+  [Choosing who a rule targets](#choosing-who-a-rule-targets)). A checkpoint rule always needs one
+  of them, and its `audience_id` can't be set to `null`.
 - Reading a rule: `audience_rules` in a read result means the rule has a custom audience. Describe
   and edit it through `audience_rules`. To change it, send the complete new `audience_rules`.
   When a rule only has `audience_id`, it serves that saved audience; call `get-audience` for its
@@ -154,11 +176,12 @@ For a `legacy` source, copy:
 
 For a `checkpoint` source, copy:
 
-- `rule_type: checkpoint`, `audience_id`, and `flow_id`, with the user's changes applied: a
-  different flow replaces `flow_id` (ask the user for its ID if you don't have it), and a different
-  audience replaces
-  `audience_id` (a saved audience from `list-audiences`; a checkpoint rule has no `audience_rules`).
-  Never create an audience for the copy unless the user asks.
+- `rule_type: checkpoint` and `flow_id`. A different flow replaces `flow_id` (ask the user for its ID
+  if you don't have it).
+- Its audience, in the same way as for a `legacy` source
+- `frequency_cap`, copied as-is. If it is `null`, the source has no delivery limit: leave the field
+  out, since create refuses `null`. If it is missing, the limit couldn't be read: tell the user the
+  copy would have no limit before creating it.
 - `schedule`, if present
 - `checkpoints`: send only `checkpoint_id`, plus `position` when the user wants a specific place
   (the source's positions are taken, so leaving it out places the copy after the existing rules).
@@ -181,9 +204,10 @@ After creating a rule with a custom audience, add one sentence offering to save 
 "If you plan to reuse these filters elsewhere, I can save them as an audience. Note that this rule
 would then follow that audience, so if the audience is modified, the rule will be too."
 
-Offer once per conversation. Do not offer when the rule uses a saved audience or targets every
-customer. If the user accepts, call `create-audience` with the rule's `audience_rules` and a name
-(ask for one if they didn't give it), then `update-targeting-rule` with the new `audience_id`.
+Offer once per conversation. Do not offer when the rule uses a saved audience, targets every
+customer, or filters on a custom variable, which a saved audience can't hold. If the user accepts,
+call `create-audience` with the rule's `audience_rules` and a name (ask for one if they didn't give
+it), then `update-targeting-rule` with the new `audience_id`.
 
 ## Docs
 
