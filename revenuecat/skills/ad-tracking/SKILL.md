@@ -13,7 +13,7 @@ Prerequisite: `Purchases.configure(…)` runs before the first ad event is track
 
 ## 0. If the user pasted the dashboard prompt
 
-The Ads page of the RevenueCat dashboard generates a prompt that starts with "Add RevenueCat ad tracking to this … app." and has **Context**, **Task** and **Verify** sections. It states the platform, the mediator, the integration path (adapter or manual), the minimum SDK version and, for Android, the Google Mobile Ads generation. Treat it as the source of truth: do not re-ask what it answers. The prompt has no integration steps of its own; it points back to this skill. Follow the remaining sections and read the matching platform file before you edit code. If the request only resembles the prompt's first line and has no **Context** section, it is a normal request: run section 1 in full.
+The Ads page of the RevenueCat dashboard generates a prompt that starts with "Add RevenueCat ad tracking to this … app." and has **Context**, **Task** and **Verify** sections. It states the platform, the mediator, the integration path (adapter or manual), the minimum SDK version and, for Android, the Google Mobile Ads generation. Treat it as the source of truth, except for the SDK version, which 1d handles. Do not re-ask what it answers. The prompt has no integration steps of its own; it points back to this skill. Follow the remaining sections and read the matching platform file before you edit code. If the request only resembles the prompt's first line and has no **Context** section, it is a normal request: run section 1 in full.
 
 ## 1. Gather the facts before writing code
 
@@ -55,7 +55,7 @@ If the user pasted the dashboard prompt, it names the mediator; skip this step.
 
 ### 1d. RevenueCat SDK version
 
-Read the pinned RevenueCat SDK version from the manifest and compare it with the minimum in the platform file. Below it, bump to the newest release within the app's current major, taken from the package registry or the SDK's releases page, never from memory, and say so in the report. If the minimum sits in a newer major, stop and tell the user the app needs a major upgrade first (`migrate`). When the dashboard prompt is pasted, its minimum version wins. Do not take versions from `list-sdk-feature-gates`; its `platform-admob-adapter` gate predates the ads APIs.
+Read the pinned RevenueCat SDK version from the manifest and compare it with the minimum in the platform file. Below it, bump to the newest release within the app's current major, taken from the package registry or the SDK's releases page, never from memory, and say so in the report. If the minimum sits in a newer major, stop and tell the user the app needs a major upgrade first (`migrate`). The dashboard prompt also states a minimum version. If it differs from the platform file's, use the higher one.
 
 ### 1e. Ask before guessing
 

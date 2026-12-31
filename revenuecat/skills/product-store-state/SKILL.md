@@ -331,8 +331,10 @@ schema `store_state` is; do not nest the store name under it. Read `store` first
   `introductory_offers`.
 - **Play Store**: an offer on the base plan —
   `store_state.base_plans[<base_plan_id>].offers[<offer_id>]`.
-- **Test Store** and **RC Billing**: `store_state.offer` (one per product, create-only — updating
-  or removing an existing offer is rejected).
+- **Test Store** and **RC Billing**: `store_state.offer` (one per product). On Test Store, edit an
+  existing trial's duration or intro phase in place through a plan on the same product; don't
+  create a replacement product. The `offer` field description says which edits are rejected. RC
+  Billing offers are create-only.
 
 A free trial is a phase of the offer on Play, Test Store and RC Billing; on the App Store it is an
 introductory offer with `offer_mode: FREE_TRIAL`. When the user asks for "a 7-day trial", that

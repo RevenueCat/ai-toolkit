@@ -87,19 +87,25 @@ the RevenueCat iOS app (drafts included; prices are placeholders), previewing a 
 in the user's own app from a link, and testing from Xcode or Android Studio. For A/B tests, use the
 `experiments` skill instead.
 
-A draft shows in the RevenueCat app preview and in `render-paywall-screenshot`; the SDK serves
-only published paywalls. To show an unreleased design in the user's app, put it on a separate test
+A draft shows in the RevenueCat app preview and in `render-paywall-screenshot`
+(`render-flow-screenshot` for a Flow); the SDK serves only published paywalls. To show an unreleased design in the user's app, put it on a separate test
 offering that already has the packages and products the paywall sells. Prefer `duplicate-offering`:
 it copies those packages (the same existing products) and the paywall as a new unpublished draft.
 When the paywall has no offering, duplicate an offering whose package identifiers match the
 paywall's, with `include_paywall: false`, then `attach-offering-to-paywall`. With no offering to
 copy, `create-offering`, then `create-packages` using the package identifiers the paywall already
-references and `attach-products-to-package`, before attaching. Then publish that paywall with
-`publish-paywall` (safe: the test offering is not current, so no customer sees it) and route
+references and `attach-products-to-package`, before attaching. Then publish that paywall (safe:
+the test offering is not current, so no customer sees it): use `publish-flow` with the paywall's
+`flow_id`, or `publish-paywall` when it has no `flow_id` or `publish-flow` is not available. Route
 testers to it: `assign-customer-offering` for one tester's customer, or a targeting rule for the
 internal build's app version
 (`targeting-rules` skill)
 for the whole team.
+
+For a paywall Flow, `duplicate-offering` copies the whole Flow; to use one with an offering you
+built, `duplicate-flow` it (without that tool, ask the user to duplicate it in the dashboard) and
+`attach-offering-to-flow`. Publish it with `publish-flow`, not
+`publish-paywall`.
 
 ## Checking a test purchase
 
