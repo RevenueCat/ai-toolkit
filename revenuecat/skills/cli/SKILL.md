@@ -5,7 +5,7 @@ description: Drive RevenueCat from the terminal with the `rc` CLI, an alternativ
 
 # cli: driving RevenueCat from the terminal
 
-`rc` is the official RevenueCat command line interface. It covers most of the same project, app, product, entitlement, offering, paywall, chart, and store-state operations as the RevenueCat MCP server (the CLI adds paywall generate/edit and paywall image/font upload; the MCP server has some SDK feature-gate and experiment tools the CLI does not). Use whichever surface is available; this skill is the reference for the CLI path.
+`rc` is the official RevenueCat command line interface. It covers most of the same project, app, product, entitlement, offering, paywall, chart, and store-state operations as the RevenueCat MCP server (the CLI adds paywall image/font upload; the MCP server has some SDK feature-gate and experiment tools the CLI does not). Use whichever surface is available; this skill is the reference for the CLI path.
 
 ## Before the first command
 
@@ -49,8 +49,9 @@ Look up exact flags with `rc commands --schemas --json` (or `rc schema <space-se
 - **Catalog**: `rc products ...`, `rc entitlements ...`, `rc offerings ...`, `rc packages ...`
 - **Store credentials and state**: `rc setup apple|google`, `rc products store plan|apply|sync`
 - **Data**: `rc charts list|show`, `rc customers ...`
-- **Paywalls**: `rc paywalls generate|edit|publish` (dashboard design/audit playbook: `paywall-design`)
+- **Paywalls and Flows**: `rc flows list|show|create|edit|attach|validate|publish|discard-draft`, and `rc flows versions list|save|restore` to undo draft edits. A paywall is a type of Flow. See the `paywall-design` skill for the commands and for how to design or review a paywall
 - **Paywall media and fonts**: `rc media-assets list|upload <file>`, `rc fonts list|upload <file>`. MCP cannot upload these; do not use the dashboard in a browser.
+- **Ads**: `rc ads status` (is the setup working?), `rc ads units list|refresh`, `rc ads rewards list|show|create|update|delete`, `rc customers ads <id>`, `rc charts show ad_revenue --segment ad_placement`. SDK wiring: `ad-tracking`
 - **Dashboard**: `rc open [section] [id] --print` (resource URLs: `dashboard-links`)
 
 Images: jpg/png/webp/avif/heic/heif, up to 2 MiB. Fonts: ttf/otf, up to 5 MiB. Write or generate the file on disk first, then pass that path. Confirm flags with `rc schema media-assets upload` / `rc schema fonts upload`.

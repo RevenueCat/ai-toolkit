@@ -25,7 +25,7 @@ Get the experiment setup and metadata with `get-experiment`: `project_id`, `expe
 
 Relevant information to extract:
 
-- Variants (`variants`): one item per variant, with its `key` (the same key the results use; keys can skip letters, eg. `a` and `c`), `is_control`, and its `offering`. More sophisticated setups also give a variant `placements`, which define different offerings per placement (eg. onboarding, feature gate, ...). Read the variants from this list. Offerings include details on the products offered. Products include an `indicative_price`. Note that only USD prices for the US are returned to provide an understanding of overall pricing levels. Any introductory price is not returned. For price localization tests, tests scoped explicitly outside of the US, or introductory prices, this will not provide the full picture, you might have to resort to the `get-product-store-state` tool instead. Offerings may also include a `paywall_id`, if the offering uses a RevenueCat Paywall. If `paywall_id` is `null`, the offering uses either a custom paywall or a legacy RevenueCat paywall (built before Paywalls V2) that the API does not expose. You cannot see that screen: do not call it a custom paywall, and never describe what it shows.
+- Variants (`variants`): one item per variant, with its `key` (the same key the results use; keys can skip letters, eg. `a` and `c`), `is_control`, and its `offering`. More sophisticated setups also give a variant `placements`, which define different offerings per placement (eg. onboarding, feature gate, ...). Read the variants from this list. Offerings include details on the products offered. Products include an `indicative_price`. Note that only USD prices for the US are returned to provide an understanding of overall pricing levels. Any introductory price is not returned. For price localization tests, tests scoped explicitly outside of the US, or introductory prices, this will not provide the full picture, you might have to resort to the `get-product-store-state` tool instead. Offerings may also include a `paywall_id`, if the offering uses a RevenueCat Paywall. If `paywall_id` is `null`, the offering uses either a custom paywall or a legacy RevenueCat paywall (built before Paywalls V2) that the API does not expose. Unless a `general` Flow sells the offering (step 3a), you cannot see that screen: do not call it a custom paywall, and never describe what it shows.
 - Product fields are RevenueCat catalog data, not store state: `indicative_price` and the `subscription` fields (`trial_duration`, `duration`) reflect what RevenueCat last synced from the store and can be stale. Before presenting a trial, intro offer, or price from these fields as fact, or flagging one as an experiment confound, check it with `get-product-store-state` and cross-check the results' trial metrics. On a predicted-LTV ask, skip that check: `forecasting` takes the price from the revenue chart.
 - notes: Any notes that were provided about the experiment
 - display_name: Name of the experiment
@@ -45,7 +45,7 @@ Get the experiment results so far with `get-experiment-results`: `project_id` an
 
 - platform (optional), filter results by platform, eg. `ios`
 - country (optional), filter results by country, eg. `us`
-- exposure_status (optional), filter experiment results by paywall view status. Use `exposed` for customers who viewed a paywall or `not_exposed` for customers who did not view a paywall. Omit this parameter to include all enrolled customers. This filter is available for both enrollment modes.
+- exposure_status (optional), which enrolled customers the results count; the tool's description gives the values and the default. The response's `filters` says which value was applied, so say which customers you are reporting on.
 
 The results API can return a metric named `Exposed customers`. Refer to this metric as `Paywall viewers` in user-facing responses.
 
@@ -53,7 +53,7 @@ The results API can return a metric named `Exposed customers`. Refer to this met
 
 An experiment gets a new iteration when its variants or audience change. Each iteration measures only the customers who enrolled during it: its results start from zero, and customers from earlier iterations stay in their own iteration's results. So a new iteration has less data at first, and its numbers are not comparable with earlier iterations. Never combine or compare them.
 
-Recommend starting a new iteration only when the experiment is `running` or `paused`, its `iteration` is not `null`, the results cover the current iteration (`is_current` is true), and the variants or the audience should change (for example: drop a variant that clearly loses, test a new offering, or require an app version, see the SDK check). Never recommend one to get more data or to wait for significance. For an earlier iteration, report what you find about that iteration only. If the variants or audience should change but the experiment is `stopped` or its `iteration` is `null`, recommend a new experiment instead, for example by duplicating this one, and stopping this one first if it is still running.
+Recommend starting a new iteration only when the experiment's `new_iteration` is `available` in `get-experiment`, the results cover the current iteration (`is_current` is true), and the variants or the audience should change (for example: drop a variant that clearly loses, test a new offering, or require an app version, see the SDK check). Never recommend one to get more data or to wait for significance. To start one after the user agrees, follow the Lifecycle section of the `experiments` skill. For an earlier iteration, report what you find about that iteration only. Otherwise, if the variants or audience should change but the experiment's `new_iteration` is not `available`, recommend a new experiment instead, for example by duplicating this one, and stopping this one first if it is still running or paused.
 
 Without `iteration_id`, the results cover the current iteration, which is what users usually ask about. The response's `iteration` says which iteration the results cover (`null` for an experiment without iterations). When `iteration_number` is greater than 1 or `is_current` is false, name the iteration in your answer, for example "iteration 3, started 12 Nov". Call them iterations, as the dashboard does, not versions or rounds, and do not describe a new iteration as a new experiment.
 
@@ -75,9 +75,17 @@ Skip this step when you loaded `forecasting` for a predicted-LTV ask. That skill
 
 For any `paywall_id` in any offering of the experiment (from step 2a), call `render-paywall-screenshot` with `project_id`, `paywall_id` and `version: "published"` to see how the variants differ in layout and imagery. Pass `version: "published"` so you see what customers were served; the tool defaults to the draft, which may contain unpublished edits.
 
-Screenshots are rendered with sample prices and offer values. Never take prices, discounts, badges, the default plan, or copy text from a screenshot.
+An offering may sell through a Flow with more screens than the one `paywall_id` names, or none at
+all. Call `list-offerings` (`limit: 100`, following `next_page` until you have every experiment
+offering) for each one's `default_flow_id`. An offering with neither that nor a `paywall_id` may be
+sold by a `general` Flow: call `list-flows` (`type: ["general"]`, `limit: 100`, following `next_page`)
+and find the Flow with a step that refers to the offering. Read Flows with `get-flow` (`expand: ["steps"]`). Only where `published_at`
+is non-null and `has_unpublished_changes` is false, render screens with `render-flow-screenshot`
+(`flow_id`, `step_id`): it renders the draft. `get-flow` returns the draft too, so otherwise do not
+describe its screens as what customers were served. Screenshots are limited to 10 a minute, so render only
+the screens that differ or sell, and say which arm or screen you did not see.
 
-Skip this step if every offering's `paywall_id` is `null`.
+Screenshots are rendered with sample prices and offer values. Never take prices, discounts, badges, the default plan, or copy text from a screenshot.
 
 ## Step 3b: Store prices (`get-product-store-state`)
 
@@ -104,6 +112,13 @@ When a revenue or LTV number does not match a variant's products, read the per-p
 
 Understanding what changes were made in the experiment, now interpret the results. Use your best judgment.
 
+Do not set your own threshold for calling a winner. The results' `verdict` makes the same call as the dashboard's results page:
+
+- In `verdict.metrics`, say a variant wins a metric only when that metric's `status` is `winner`, and that it leads when it is `frontrunner`. The variant is `leading_variant`, which can be the control. For `inconclusive` or `insufficient_data`, do not name a winner for that metric.
+- `verdict.recommendation` is the call on the experiment's primary metric. `conflicting_metrics` means the variant that wins the primary metric is not the one with the highest Realized LTV per customer (`conflicting_variant`), so report both and do not recommend one outright.
+- When `verdict` is `null`, or a metric is not in `verdict.metrics`, describe which variant is ahead without calling it a winner.
+- When `verdict.low_exposure` is `true`, say the results are not reliable yet before any call on a variant.
+
 If the user disputes a claim you derived from catalog metadata, check it yourself with `get-product-store-state` (`project_id`, `product_id`) rather than asking the user to check the store.
 
 ## Variants that depend on an SDK feature
@@ -118,7 +133,7 @@ When a variant relies on an SDK-gated feature, such as a paywall promotional off
    - If it also needs an app code change (the gate description says so), a new enough SDK does not prove the app uses it. Ask the user which app version ships the change, unless you already know, and use `appVersion` below it. Do not guess it from the version distribution.
 4. For each platform, call `preview-audience` for the variant's enrolled customers (`priceExperimentId`, `priceExperimentVariant`, and `platform`), with and without the version condition, and compare `stats.total_customers`. These count enrolled customers, not buyers, by their last-seen version, not the version they enrolled on. `priceExperimentVariant` has no iteration, so for an experiment with more than one iteration these counts include the variant's customers from every iteration. Say so when you report them. If an earlier iteration had a different audience (an `audience_changed` in `list-experiment-iterations`), treat the count as a rough signal only.
 
-If many enrolled customers are on builds without the feature, say that the variant partly measures the old behavior; results can't be filtered by app version afterwards. For an earlier iteration (`iteration.is_current` is false), report this as a finding about that iteration only. Otherwise, recommend an audience that requires an app version with the feature: a new iteration if the experiment is `running` or `paused` and its `iteration` is not `null` (link to the experiment in the dashboard), or else a new experiment, stopping this one first.
+If many enrolled customers are on builds without the feature, say that the variant partly measures the old behavior; results can't be filtered by app version afterwards. For an earlier iteration (`iteration.is_current` is false), report this as a finding about that iteration only. Otherwise, recommend an audience that requires an app version with the feature: a new iteration if the experiment's `new_iteration` is `available` (see the Lifecycle section of the `experiments` skill), or else a new experiment, stopping this one first if it is still running or paused.
 
 # Step 5: Report your overall findings
 

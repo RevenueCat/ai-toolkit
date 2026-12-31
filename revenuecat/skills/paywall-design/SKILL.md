@@ -3,9 +3,8 @@ name: paywall-design
 description:
   Must invoke for any request to create, edit, evaluate, understand, or improve a RevenueCat
   Paywall in the dashboard — including questions about a specific paywall or general paywall
-  design recommendations, when the user's paywall is built in another tool (such as Superwall,
-  Adapty or Helium) or in their own app code, and uploading images or fonts to paywall resources /
-  the Media Gallery. Not for presenting a paywall in app code (use the paywall skill).
+  design recommendations, when the user's paywall is built in another tool or in their own app
+  code, and uploading images or fonts to paywall resources / the Media Gallery. Not for presenting a paywall in app code (use the paywall skill).
 ---
 
 # Designing and editing RevenueCat Paywalls
@@ -14,14 +13,34 @@ This skill covers the **dashboard paywall**: creating, duplicating, editing, aud
 publishing. To **display** a configured paywall in the app with RevenueCatUI, use the `paywall`
 skill instead.
 
-Paywall advice requires a paywall. An offering whose `paywall_id` is null has no paywall you can read: it is either a custom paywall built in the app, or a legacy RevenueCat paywall (built with the original paywall templates, before Paywalls V2) that the API does not expose. Either way its screen is invisible to you. Say so without guessing which of the two it is (unless the project or the user names the tool, see "Paywalls built in other tools" below), never describe what the screen shows, and keep your advice to what RevenueCat actually controls.
+Paywall advice requires a paywall. An offering whose `paywall_id` is null has no paywall you can read: it is either a custom paywall built in the app, or a legacy RevenueCat paywall (built with the original paywall templates, before Paywalls V2) that the API does not expose. Either way its screen is invisible to you, unless a `general` Flow sells the offering (see "Evaluating a paywall"). Say so without guessing which of the two it is (unless the project or the user names the tool, see "Paywalls built in other tools" below), never describe what the screen shows, and keep your advice to what RevenueCat actually controls.
 
 A `null` product `duration` from `get-product` / `list-products` is expected until the first purchase and fills in on its own. It is not a sync issue: devices fetch product details from the store, so paywalls show the correct price and period. Don't open a support ticket for it, and don't tell the user to set the duration in the dashboard; it can't be edited there. Rely on `get-product-store-state` for the product's actual setup in the store.
 
-Via the `rc` CLI (see the `cli` skill): `rc paywalls generate --prompt "..."`,
-`rc paywalls edit --prompt "..."`, `rc paywalls rewind --session <id>`, `rc paywalls publish`,
-`rc paywalls show`. Prefer MCP below when you need screenshots or a structured `get-paywall`
-read.
+A paywall is a type of Flow. To create one with the `rc` CLI (see the `cli` skill):
+
+```bash
+echo '{"display_name":"Pro paywall","type":"paywall"}' | rc flows create --config -
+rc flows edit <flow-id> --prompt "..."
+rc flows attach <flow-id> <offering-id>
+rc flows validate <flow-id>
+rc flows publish <flow-id>
+```
+
+- `create` makes an empty draft and `edit` designs its screens, so run `edit` before `attach`.
+  Run `edit` again to change the paywall; it saves to the draft.
+- `publish` makes the draft live for customers: run it only when the user asks. It prompts for
+  confirmation, and needs `--yes` under `--no-input`.
+- A paywall Flow is served through the offering attached to its `single_step_fallback_id`, the
+  purchase screen, which SDKs without Flow support also show. `edit` sets it on a new Flow. Check
+  it with `rc flows show <flow-id> --json` before publishing.
+- If `attach` warns that another screen or paywall claims the offering, this Flow is not served
+  through it: tell the user. Changing the offering of a published paywall Flow requires
+  `rc flows unpublish`, which takes it offline, so ask first.
+- `rc flows list --type paywall` and `rc flows show <flow-id>` find and read existing ones.
+  Paywalls that are not part of a Flow are not listed: use MCP or the paywall builder for those.
+
+Prefer MCP below when you need screenshots or a structured `get-paywall` read.
 
 ## Media and fonts
 
@@ -61,8 +80,22 @@ For a specific identified paywall, match the tool to the question:
   disputing their observation; if `get-paywall` is unavailable, say you could not verify rather
   than disputing them.
 
-These tools cover one paywall, not workflows or multipage paywalls. For general paywall advice that
-is not about a specific paywall, answer directly without calling these tools.
+The paywall tools cover one screen. A paywall can be a Flow with several: an offering's
+`default_flow_id` names its paywall Flow, and `list-flows` lists every Flow, including `general`
+Flows that sell an offering with no `paywall_id`: `get-flow` with `expand: ["steps"]` shows which
+offering each step refers to. For a Flow:
+
+- **Exact configuration**: `get-flow` with `expand: ["steps"]`.
+- **Visual inspection**: `render-flow-screenshot` with the Flow ID and a `step_id` from `get-flow`.
+  It renders one screen; render only the screens you need, at most 10 a minute.
+
+Both show the Flow's draft. It is what users see only when `published_at` is non-null and
+`has_unpublished_changes` is false; otherwise say you looked at the draft. If a published Flow has
+unpublished changes and is an offering's `default_flow_id`, `render-paywall-screenshot` (that
+offering's `paywall_id`, `version: "published"`) shows its live paywall screen.
+
+For general paywall advice that is not about a specific paywall, answer directly without calling
+these tools.
 
 If `get-paywall` fails, you may still report observations explicitly visible in a screenshot. State
 that configuration-dependent details were not verified; do not silently replace structure-aware
@@ -96,23 +129,37 @@ If the user attaches images to the current message and the tool schema accepts t
 through and tell the editor how they should be used. Do not reproduce visual details
 unnecessarily. Images from earlier messages are not still attached — ask the user to attach again.
 
-MCP has no restore-version tool. If the user asks to undo an edit you made via MCP, tell them they
-can restore an older version in the paywall editor. If they used the CLI,
-`rc paywalls rewind --session <id>` undoes the last editor action. Restoring does not publish.
+To make an edit to a Flow undoable, save the draft first with `create-flow-version` (CLI:
+`rc flows versions save <flow-id> --name "..."`). To undo edits to a Flow, confirm with the user,
+then either:
+
+- Go back to a saved version: find it with `list-flow-versions`, then `restore-flow-version` (CLI:
+  `rc flows versions list <flow-id>`, `rc flows versions restore <flow-id> <version-id>`). Each
+  publish also saves a version, named `Published`. Restoring overwrites the current draft without a
+  backup, so save it as a version first if the user may want it back. On a published Flow, the
+  restored name, metadata and maximum width can change for customers right away.
+- Go back to the published Flow: `discard-flow-draft` (CLI: `rc flows discard-draft <flow-id>`).
+  This cannot be undone. It does not revert the Flow's name, metadata, custom parameters or maximum
+  width.
+
+Neither publishes the screens. A paywall that is not a Flow has no undo in MCP or the CLI: tell the user they
+can restore an older version in the paywall editor.
 
 ## Duplicating
 
 When the user asks for a paywall that copies, duplicates, or mirrors an existing one, use the `duplicate-paywall` RevenueCat tool rather than `create-paywall-ai`. `create-paywall-ai` designs from a blank paywall and a text prompt, so it reproduces only what your prompt describes: images, exact component structure, and anything you did not mention are regenerated rather than copied. `duplicate-paywall` copies the source paywall — its current draft by default, or its published version if you pass `source_version: published` (fails if the paywall has never been published) — into a new unpublished paywall. Choose deliberately rather than taking the default: when the source has a published version (`get-paywall`'s `published_at` is non-null), pass `source_version: published` — that's the paywall the user means when they reference one by name or link. Only take the `draft` default when the user is explicitly asking to copy in-progress, unpublished edits, or the source has never been published. Say which version you copied. Pass `offering` (`lookup_key` and `display_name`) to also duplicate the source paywall's offering — packages only — and attach the copy to it; omit `offering` to leave the copy unattached. When the user's framing is offering-first — a second offering that should carry the same paywall — use `duplicate-offering` instead, which copies the packages and the attached paywall together. Then apply the requested differences to the copy with `edit-paywall-ai`, and describe the result as a copy of the original rather than as a new design.
+
+A paywall that is a screen of a Flow is not copied or edited on its own: `get-paywall` can't find it, so find its Flow with `list-flows` and `get-flow`. Copy the whole Flow with `duplicate-flow`, or with `duplicate-offering` when the copy needs its own offering, and change it with `edit-flow-ai`.
 
 Duplication does not cover every paywall — multipage paywalls are not supported by either tool. If duplication is unavailable or fails for the source paywall, you may fall back to `create-paywall-ai`, but tell the user the result is a reconstruction from a description, not a copy, and that details such as images will differ.
 
 ## Creating
 
 If `create-flow-ai` is available, create a new paywall with it and `type: paywall`: it builds a
-paywall of one screen or several (a multi-step paywall). Use `create-paywall-ai` instead when the
-paywall has to be attached to a specific offering.
+paywall of one screen or several (a multi-step paywall). Pass `offering_id` when the paywall should
+sell a specific offering.
 
-Use the `create-paywall-ai` tool, which creates a draft only, when the paywall has to be attached to an offering or no flow tool is available. Attach it to the offering the user names, or to one you can confidently identify from RevenueCat context. When no offering is clear, create the paywall without one: with the flow tool above when it is available, otherwise as an unattached `create-paywall-ai` draft.
+Use the `create-paywall-ai` tool, which creates a draft only, when no flow tool is available. With either tool, pass as `offering_id` the offering the user names, or one you can confidently identify from RevenueCat context. When no offering is clear, create the paywall without one.
 
 Before creating either way, consider using RevenueCat tools such as `list-offerings`, `get-offering`, `get-offering-prices`, `list-products`, `list-apps`, `get-app`, `get-project-ui-config`, `list-paywalls`, or feature adoption context to understand the app, products, pricing, brand conventions, and existing paywalls.
 
@@ -122,11 +169,11 @@ again for the same request unless the task fails. Inspect the app/codebase and p
 `codebase_context` (premium features, brand colors, visual direction, tone, products, audience)
 and `app_context` when you can infer it.
 
-An offering can have at most one attached RevenueCat Paywall. If RevenueCat context shows the offering has a `paywall_id`, do not pass that offering as `offering_id` to `create-paywall-ai`. Explain that it already has a paywall, and pick the option that matches what the user asked for:
+An offering can have at most one attached RevenueCat Paywall. If RevenueCat context shows the offering has a `paywall_id`, do not pass that offering as `offering_id` when creating a paywall. Explain that it already has a paywall, and pick the option that matches what the user asked for:
 
 - The new paywall should look like the existing one: duplicate it (see above). This is the right choice whenever the user said "same as", "like", "copy", or "mirror". An offering already having a paywall is a reason to duplicate, not a reason to design from scratch.
-- The existing paywall should change: edit it with `edit-paywall-ai`.
-- The new paywall is a genuinely different design: choose a different or unattached offering, or create an unattached draft with `create-paywall-ai` using the offering's products and pricing as context.
+- The existing paywall should change: edit it with `edit-paywall-ai`, or, when it is a screen of a Flow, edit that Flow with `edit-flow-ai`.
+- The new paywall is a genuinely different design: choose a different or unattached offering, or create an unattached draft using the offering's products and pricing as context.
 
 Do not present an unattached `create-paywall-ai` draft as the way to satisfy a duplication request.
 
@@ -134,17 +181,17 @@ Only when the user asks for a paywall with monthly billing and a 12-month commit
 
 For new paywalls, fold the useful context you gathered into the `create-paywall-ai` prompt: app identity, target audience, core value proposition, product durations, trials, price points, existing paywall patterns, relevant brand colors or fonts, and any user-stated design direction. Keep the prompt concrete enough for a one-shot draft and do not ask the tool to publish.
 
-A duplicated or newly created paywall is an unpublished draft. Do not publish unless the user explicitly asks, except when preparing a treatment offering for an experiment (see `experiments`).
+A duplicated or newly created paywall is an unpublished draft. Experiment treatments are built as `experiments` describes. Do not publish unless the user explicitly asks, except when preparing a treatment offering for an experiment (see `experiments`).
 
 # Paywalls built in other tools
 
-Many apps show their paywall with another tool, such as Superwall, Adapty or Helium, or with their own code, and use RevenueCat for purchases, entitlements and analytics. You have no access to those tools: you cannot read, edit or publish their paywalls, and their paywall-level conversions and their own experiments stay in that tool (the Superwall integration sends RevenueCat events to Superwall, not the other way). RevenueCat's paywall charts only count RevenueCat Paywalls.
+Many apps show their paywall with another paywall tool or with their own code, and use RevenueCat for purchases, entitlements and analytics. You have no access to those tools: you cannot read, edit or publish their paywalls, and their paywall-level conversions and their own experiments stay in that tool. RevenueCat's paywall charts only count RevenueCat Paywalls.
 
-Recognize this setup from the signals below before giving paywall advice, and name the tool only when one of them or the user names it:
+Recognize this setup from the signals below before giving paywall advice, and name the tool only when the user names it:
 
 - Offerings with `paywall_id: null` (see the first paragraph of this skill).
-- Offering `metadata` naming a provider, such as `provider: superwall` or a `helium_paywall_enabled` key.
-- Customer attributes set by the tool, such as `paywall_provider`, `helium_hpid` or a placement name.
+- Offering `metadata` naming a paywall provider.
+- Customer attributes set by the tool, such as a provider name, a paywall ID or a placement name.
 - Purchases with no presented offering. A purchase made outside a RevenueCat offering is untagged, so per-offering and per-paywall splits miss it.
 
 The app can still report when a customer sees a paywall it didn't build with RevenueCat: it calls `trackCustomPaywallImpression` from the RevenueCat SDK each time the paywall becomes visible, optionally with a `paywallId` and the offering it shows (the current offering when none is passed). RevenueCat uses these impressions for the "Paywall view" filter in Experiments results, which limits results to customers who actually saw a paywall. It needs a recent SDK (for example purchases-ios 5.66.0, purchases-android 9.26.1, react-native-purchases 9.14.0, purchases-flutter 9.15.0, purchases-js 1.55.0); check the RevenueCat docs for other platforms and for the details. Impressions from the iOS Simulator or TestFlight are not counted in experiment results.
@@ -183,10 +230,10 @@ Apple reviews every new in-app purchase. The first product of each type (consuma
 
 The usual fix is to add the product's package to the offering the app is served, even before Apple approves it. The App Store doesn't return an unapproved product to customers, so the SDK leaves that package out of the offering on live versions, while the reviewer, who tests in Apple's sandbox, gets products that are in review. What live customers see depends on the offering's paywall:
 
-- **RevenueCat Paywall** (the offering has a `paywall_id`): a package component references one package by its `lookup_key` (`package_id` on the component, such as `$rc_annual`, not the `pkge...` id). Adding the package to the offering does not put it on the screen. Read the published paywall with `get-paywall` (`expand: ["components"]`) and look through `components.published` (its `components_config`) for a component with `type` `package` whose `package_id` is the new package's `lookup_key`. If none is there, the reviewer still can't find the product. A draft is not what the reviewer sees. `components.draft` is null when there are no unpublished changes, and set when the draft already differs from the published paywall. `edit-paywall-ai` starts from that draft when it is set, and from the published paywall otherwise, and always saves the whole paywall back as the draft. `publish-paywall` publishes that entire draft, so unfinished edits and anything else the editor changed go live with the new card. When the paywall everyone is served has `components.draft` set, tell the user and add the package on the version-targeted copy below; do not edit or publish that paywall unless the hidden card would not break it and they explicitly agree to publish those unpublished edits too. When `components.draft` is null and the hidden card would not break the paywall, offer to add the component with `edit-paywall-ai` on the offering everyone is served and publish it with `publish-paywall` once the user agrees. Before publishing the paywall everyone is served, read the draft `edit-paywall-ai` saved with `get-paywall` and, if it includes changes the user has not agreed to, tell them and wait. When the hidden card would break the paywall, use the version-targeted copy below. When that component is on the published paywall, the App Store hides it for live customers, and selection moves to the first visible package if it was the default. Tell the user about anything that would still show: text outside the package component that names the product, such as "or buy once for $39.99", or a layout built for a fixed number of plans that would now have a gap.
+- **RevenueCat Paywall** (the offering has a `paywall_id`): a package component references one package by its `lookup_key` (`package_id` on the component, such as `$rc_annual`, not the `pkge...` id). Adding the package to the offering does not put it on the screen. Read the published paywall with `get-paywall` (`expand: ["components"]`) and look through `components.published` (its `components_config`) for a component with `type` `package` whose `package_id` is the new package's `lookup_key`. If none is there, the reviewer still can't find the product. A draft is not what the reviewer sees. `components.draft` is null when there are no unpublished changes, and set when the draft already differs from the published paywall. `edit-paywall-ai` starts from that draft when it is set, and from the published paywall otherwise, and always saves the whole paywall back as the draft. Publishing the paywall publishes that entire draft, so unfinished edits and anything else the editor changed go live with the new card. `publish-flow` publishes more: the whole Flow draft, including its other screens and settings, which `get-paywall` does not show. So when the paywall has a `flow_id` and `publish-flow` is available, check `has_unpublished_changes` with `get-flow` before editing. When the paywall everyone is served has `components.draft` set, or its Flow has unpublished changes, tell the user and add the package on the version-targeted copy below; do not edit or publish that paywall unless the hidden card would not break it and they explicitly agree to publish those unpublished edits too. When neither has unpublished changes and the hidden card would not break the paywall, offer to add the component with `edit-paywall-ai` on the offering everyone is served and publish it once the user agrees: with `publish-flow` and the paywall's `flow_id`, or with `publish-paywall` when it has no `flow_id` or `publish-flow` is not available. Before publishing the paywall everyone is served, read the draft `edit-paywall-ai` saved with `get-paywall` and, if it includes changes the user has not agreed to, tell them and wait. When the hidden card would break the paywall, use the version-targeted copy below. When that component is on the published paywall, the App Store hides it for live customers, and selection moves to the first visible package if it was the default. Tell the user about anything that would still show: text outside the package component that names the product, such as "or buy once for $39.99", or a layout built for a fixed number of plans that would now have a gap.
 - **No readable paywall** (`paywall_id` is null: a paywall in the app's code, or a legacy RevenueCat paywall): the app gets the offering without that package. You can't see how the screen handles that, so tell the user to check that it doesn't expect the package to exist, for example code that force-unwraps `offering.lifetime`.
 
-If the hidden card would break the paywall everyone is served, the user can't tell, or that paywall already has unpublished draft edits the user did not agree to publish, show the product only to the submitted version and later instead. The offering that rule serves is a copy of the current offering's packages and paywall, plus the new product: `duplicate-offering` from the offering the app is served (pass `source_paywall_version: published` when that paywall is published, so the copy is the live paywall rather than its unpublished draft), then add the new product's package to the copy. Do not serve an unused offering that only holds the new product. When the copy has a paywall, that paywall is an unpublished draft. Offer to add a package component for the new package when the published source had none. Publish the copy with `publish-paywall` once the user agrees, or the reviewer sees no paywall.
+If the hidden card would break the paywall everyone is served, the user can't tell, or that paywall or its Flow already has unpublished changes the user did not agree to publish, show the product only to the submitted version and later instead. The offering that rule serves is a copy of the current offering's packages and paywall, plus the new product: `duplicate-offering` from the offering the app is served (pass `source_paywall_version: published` when that paywall is published, so the copy is the live paywall rather than its unpublished draft), then add the new product's package to the copy. Do not serve an unused offering that only holds the new product. When the copy has a paywall, that paywall is an unpublished draft. Offer to add a package component for the new package when the published source had none. Publish the copy the same way once the user agrees, or the reviewer sees no paywall.
 Load the `targeting-rules` skill and create an active rule that serves that offering to `platform` `is` the app's Apple platform and `appVersion` `greaterThanOrEqual` the submitted version, above any rule that would also match those customers.
 The platform value is one the `audiences` skill lists for `platform`: `iOS`, `macOS`, `tvOS`, `visionOS`, or `watchOS`. A `mac_app_store` app is `macOS`. An `app_store` app can run on any of them, including `macOS` when it is a universal purchase also sold on the Mac App Store — match the platforms the submitted version runs on, not always `iOS`. When that version runs on more than one, use `isAnyOf` with a comma-separated value.
 

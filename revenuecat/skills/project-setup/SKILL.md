@@ -147,7 +147,12 @@ Run the check in an item's row before treating the item as open. Where the row s
 | Exit offer live on paywall dismiss                  | a RevenueCat paywall is live                         | none                     | dashboard link; `paywall-design` has Apple's rules on second offers |
 | Second experiment started                           | the first one is concluded                           | `list-experiments`       | `experiments`                                                       |
 
-If `list-paywalls` is empty, offer a paywall first: experiments need it. That list leaves out legacy paywalls (built before Paywalls V2), so do not tell the user they have no paywall; offer to build one in Paywalls V2.
+A project has a paywall if `list-paywalls` returns one. If it returns none, check `list-flows`
+(`exclude_type: ["web-funnel"]`): a `paywall` Flow is one, and failing that, so is a `general` Flow
+with a screen that sells an offering (`get-flow` with `expand: ["steps"]`, all in one turn). If
+there is none, offer a paywall first: experiments need it. `list-paywalls` leaves out legacy
+paywalls (built before Paywalls V2), so do not tell the user they have no paywall; offer to build
+one in Paywalls V2.
 
 **Sell beyond the stores**
 
